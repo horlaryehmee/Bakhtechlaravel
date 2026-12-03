@@ -1,0 +1,1 @@
+import{J as e,Q as t,it as n,t as r,tt as i}from"./index-DW9ZuKvG.js";var a=e();function o(){let{template:e=``}=n();return t()?e===`agency-v2`?(0,a.jsx)(r,{preview:!0}):(0,a.jsx)(i,{to:`/admin/dashboard`,replace:!0}):(0,a.jsx)(i,{to:`/admin/login`,replace:!0})}export{o as AdminTemplatePreview};

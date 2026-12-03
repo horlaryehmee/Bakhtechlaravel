@@ -244,6 +244,27 @@ Route::get('/quote-builder', function () use ($seoBaseUrl) {
     ]);
 });
 
+Route::get('/online-store', function () use ($seoBaseUrl) {
+    $price = '₦'.number_format((int) config('store_offer.price'));
+
+    return SpaMetadataResponse::make([
+        'title' => "Get Your Own Online Store for {$price} | Bakhtech Solutions",
+        'description' => "A professional online store for a one-time {$price}: free .com.ng domain and hosting for the first year, WhatsApp orders, Paystack payments and a dashboard on your phone. Ready in ".config('store_offer.delivery_time').'.',
+        'url' => $seoBaseUrl().'/online-store',
+        'image' => SiteDefaults::SOCIAL_PREVIEW_IMAGE,
+    ]);
+});
+
+Route::get('/online-store/{step}', function () use ($seoBaseUrl) {
+    return SpaMetadataResponse::make([
+        'title' => 'Get Started | Online Store | Bakhtech Solutions',
+        'description' => 'Tell us about your business and we will set up your online store.',
+        'url' => $seoBaseUrl().'/online-store/start',
+        'image' => SiteDefaults::SOCIAL_PREVIEW_IMAGE,
+        'robots' => 'noindex, follow',
+    ]);
+})->whereIn('step', ['start', 'thank-you']);
+
 Route::get('/pricing/{categorySlug}', function () use ($spaFileResponse) {
     return $spaFileResponse();
 })->where('categorySlug', '[A-Za-z0-9_-]+');
@@ -372,7 +393,7 @@ Route::get('/book/{slug}', function (string $slug) use ($seoBaseUrl) {
 
 Route::get('/{sitemapFile}', function () use ($seoBaseUrl, $seoStaticPages) {
     $baseUrl = $seoBaseUrl();
-    $paths = $seoStaticPages()->pluck('path');
+    $paths = $seoStaticPages()->pluck('path')->push('/online-store');
 
     if (Schema::hasTable('pages')) {
         $cmsPaths = DB::table('pages')

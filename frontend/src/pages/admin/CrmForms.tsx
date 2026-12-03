@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight, FileText, Search, Users, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { api } from '@/lib/api'
 type FormRow=Awaited<ReturnType<typeof api.crmForms>>[number]
-const descriptions={message:'Website enquiries flow into contact profiles with the original message.',quote:'Quote requests capture service requirements and create sales opportunities.',booking:'Consultation bookings link appointments to their contact histories.'}
+const descriptions={message:'Website enquiries flow into contact profiles with the original message.',quote:'Quote requests capture service requirements and create sales opportunities.',booking:'Consultation bookings link appointments to their contact histories.',store:'Online store page leads arrive with their answers and a deal for the package.'}
 export function CrmForms({onContacts}:{onContacts:(source:FormRow['id'])=>void}){
  const [rows,setRows]=useState<FormRow[]>([]),[search,setSearch]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true)
  async function load(){setLoading(true);setError('');try{setRows(await api.crmForms())}catch(e){setError((e as Error).message)}finally{setLoading(false)}}

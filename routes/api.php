@@ -39,7 +39,7 @@ Route::get('/health', [HealthController::class, 'health']);
 Route::get('/ready', [HealthController::class, 'ready']);
 Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim((string) config('app.url', 'https://bakhtech.com.ng'), '/');
-    $paths = collect(['/', '/about', '/portfolio', '/pricing', '/booking', '/contact']);
+    $paths = collect(['/', '/about', '/portfolio', '/pricing', '/online-store', '/booking', '/contact']);
 
     if (Schema::hasTable('pages')) {
         $cmsPaths = DB::table('pages')
@@ -82,6 +82,7 @@ Route::middleware('throttle:public-read')->group(function () {
     Route::get('/booking/event-types/{slug}/availability', [BakhtechApiController::class, 'bookingAvailability']);
 });
 Route::post('/contact', [BakhtechApiController::class, 'submitContact'])->middleware(['throttle:public-write', 'throttle:3,1']);
+Route::post('/store-leads', [\App\Http\Controllers\Api\StoreLeadController::class, 'store'])->middleware(['throttle:public-write', 'throttle:5,1']);
 Route::get('/crm/email/open/{token}', [CrmMarketingController::class, 'trackEmailOpen'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:240,1');
 Route::get('/crm/unsubscribe/{contact}', [CrmMarketingController::class, 'unsubscribe'])->name('crm.unsubscribe')->middleware(['signed', 'throttle:public-read'])->whereNumber('contact');
 Route::post('/pricing/checkout', [PricingController::class, 'createDocumentFromPlan'])->middleware('throttle:public-write');

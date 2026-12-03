@@ -22,6 +22,9 @@ const NotFound = lazy(() => import('@/pages/NotFound').then((module) => ({ defau
 const Portfolio = lazy(() => import('@/pages/Portfolio').then((module) => ({ default: module.Portfolio })))
 const Pricing = lazy(() => import('@/pages/Pricing').then((module) => ({ default: module.Pricing })))
 const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder').then((module) => ({ default: module.QuoteBuilder })))
+const OnlineStore = lazy(() => import('@/pages/OnlineStore').then((module) => ({ default: module.OnlineStore })))
+const OnlineStoreStart = lazy(() => import('@/pages/OnlineStore').then((module) => ({ default: module.OnlineStoreStart })))
+const OnlineStoreThanks = lazy(() => import('@/pages/OnlineStore').then((module) => ({ default: module.OnlineStoreThanks })))
 const PublicInvoice = lazy(() => import('@/pages/PublicInvoice').then((module) => ({ default: module.PublicInvoice })))
 const PublicReceipt = lazy(() => import('@/pages/PublicReceipt').then((module) => ({ default: module.PublicReceipt })))
 const chunkReloadKey = 'bakhtech-chunk-reload-attempted'
@@ -184,6 +187,9 @@ function App() {
           <Route path="admin/dashboard/*" element={<AdminDashboard />} />
           <Route path="admin/quote-builder" element={<AdminDashboard initialSection="quote-builder" />} />
           <Route path="quote-builder" element={<QuoteBuilder />} />
+          <Route path="online-store" element={<OnlineStore />} />
+          <Route path="online-store/start" element={<OnlineStoreStart />} />
+          <Route path="online-store/thank-you" element={<OnlineStoreThanks />} />
           <Route path="admin/pricing-preview" element={<Pricing />} />
           <Route path="admin/pricing-preview/:categorySlug" element={<Pricing />} />
           <Route path="invoice/:token" element={<PublicInvoice />} />

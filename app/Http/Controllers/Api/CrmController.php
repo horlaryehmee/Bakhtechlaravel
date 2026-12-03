@@ -188,6 +188,7 @@ class CrmController extends Controller
             ['id' => 'message', 'title' => 'Contact form', 'path' => '/contact', 'table' => 'contact_messages'],
             ['id' => 'quote', 'title' => 'Quote builder', 'path' => '/quote-builder', 'table' => 'qb_quotes'],
             ['id' => 'booking', 'title' => 'Booking form', 'path' => '/booking', 'table' => 'bookings'],
+            ['id' => 'store', 'title' => 'Online store page', 'path' => '/online-store', 'table' => 'store_leads'],
         ];
         return collect($forms)->map(function ($form) {
             $form['entries'] = Schema::hasTable($form['table']) ? DB::table($form['table'])->count() : 0;
@@ -278,11 +279,13 @@ class CrmController extends Controller
             ['contact_messages', 'message', 'subject', 'message', 'email', 'name', 'phone', null],
             ['qb_quotes', 'quote', 'reference', 'description', 'email', 'name', 'phone', 'company'],
             ['bookings', 'booking', 'service', 'message', 'email', 'name', 'phone', null],
+            ['store_leads', 'store', 'subject', 'summary', 'email', 'name', 'phone', 'business_name'],
             ['invoice_clients', 'client', null, 'address', 'email', 'name', 'phone', 'company_name'],
         ];
         foreach ($sources as [$table, $type, $subject, $body, $emailColumn, $nameColumn, $phoneColumn, $companyColumn]) {
             if (! Schema::hasTable($table)) continue;
-            foreach (DB::table($table)->whereNotNull($emailColumn)->orderBy('id')->cursor() as $row) {
+            $rows = DB::table($table)->whereNotNull($emailColumn)->when($table === 'store_leads', fn ($q) => $q->where('status', '!=', 'spam'))->orderBy('id')->cursor();
+            foreach ($rows as $row) {
                 $email = strtolower(trim((string) $row->{$emailColumn}));
                 if (! filter_var($email, FILTER_VALIDATE_EMAIL)) continue;
                 $contact = DB::table('crm_contacts')->where('email', $email)->first();
@@ -303,6 +306,15 @@ class CrmController extends Controller
                     DB::table('crm_companies')->updateOrInsert(['name' => $companyName], ['updated_at' => now()]);
                     $companyId = DB::table('crm_companies')->where('name', $companyName)->value('id');
                     DB::table('crm_contacts')->where('id', $id)->whereNull('company_id')->update(['company_id' => $companyId]);
+                }
+                if ($type === 'store' && !DB::table('crm_deals')->where('source_type', 'store')->where('source_id', $row->id)->exists()) {
+                    DB::table('crm_deals')->insert([
+                        'contact_id' => $id, 'company_id' => $companyId,
+                        'title' => substr(config('store_offer.name').($row->business_name ? ' – '.$row->business_name : ''), 0, 190),
+                        'stage' => 'new', 'estimated_value' => config('store_offer.price'),
+                        'source_type' => 'store', 'source_id' => $row->id,
+                        'created_at' => $row->created_at, 'updated_at' => now(),
+                    ]);
                 }
                 if ($type === 'quote' && !DB::table('crm_deals')->where('source_type', 'quote')->where('source_id', $row->id)->exists()) {
                     DB::table('crm_deals')->insert([

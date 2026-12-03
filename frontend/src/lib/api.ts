@@ -355,6 +355,26 @@ export type PublicBookingInput = {
   meetingPlatform?: string
 }
 
+export type StoreLeadInput = {
+  name: string
+  business_name?: string
+  email: string
+  phone: string
+  business_type: string
+  current_channel: string
+  ordering: string
+  timeline: string
+  product_count?: string
+  has_domain?: string
+  contact_pref?: string
+  message?: string
+  utm_source?: string
+  utm_medium?: string
+  utm_campaign?: string
+  website?: string
+  submittedAt?: number
+}
+
 export type ContactMessageInput = {
   name: string
   email: string
@@ -1558,6 +1578,12 @@ export const api = {
   },
   publicSettings() {
     return publicSettings()
+  },
+  submitStoreLead(payload: StoreLeadInput) {
+    return request<{ message: string; reference: string }>('/api/store-leads', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
   },
   submitContact(payload: ContactMessageInput) {
     return request<{ message: string }>('/api/contact', {
