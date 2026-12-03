@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 import {
   ArrowLeft,
   ArrowRight,
@@ -216,6 +217,8 @@ export function Pricing() {
         client,
         message,
       })
+      const amount = planAmount(selectedPlan, currency)
+      trackMetaEvent('InitiateCheckout', { content_name: selectedPlan.name, content_category: 'Pricing plan', value: amount ?? undefined, currency: amount !== null ? currency : undefined }, { user: { email: client.email, phone: client.phone, name: client.name } })
       window.location.href = result.document.publicUrl
     } catch (checkoutError) {
       setError(checkoutError instanceof Error ? checkoutError.message : 'Unable to create invoice.')

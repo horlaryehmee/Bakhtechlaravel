@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ErrorInfo, type Re
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { LiveChat } from '@/components/analytics/LiveChat'
 import { VisitTracker } from '@/components/analytics/VisitTracker'
+import { MetaPixel } from '@/components/analytics/MetaPixel'
 import { SiteLayout } from '@/components/layout/SiteLayout'
 import { SVGFollower } from '@/components/ui/svg-follower'
 import { api } from '@/lib/api'
@@ -169,6 +170,7 @@ function App() {
     <>
       {!location.pathname.startsWith('/portal') && !location.pathname.startsWith('/admin/client-projects') ? <LiveChat /> : null}
       {!location.pathname.startsWith('/admin') && !location.pathname.startsWith('/portal') ? <VisitTracker /> : null}
+      <MetaPixel />
       <ScrollRestoration />
       <PublicCursorEffect />
       <AppErrorBoundary>

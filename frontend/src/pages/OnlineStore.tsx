@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronDown, Clock, CreditCard, Globe, ImagePlus, Link2, Mail, Phone, ShoppingCart, Tag, Truck, X,
 } from 'lucide-react'
 import { type StoreLeadInput } from '@/lib/api'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 import { updatePageMetadata } from '@/lib/page-metadata'
 import { balance, contact, deposit, faqs, included, naira, offer, options, shot, whatsappLink } from '@/data/online-store'
 import './online-store.css'
@@ -214,6 +215,10 @@ export function OnlineStore() {
       description: `A professional online store for a one-time ${naira(offer.price)}: free .com.ng domain and hosting for the first year, WhatsApp orders, Paystack payments and a dashboard on your phone. Ready in ${offer.deliveryTime}.`,
     })
   }, [])
+
+  useEffect(() => {
+    if (enabled) trackMetaEvent('ViewContent', { content_name: 'Online store package', content_category: 'Online store', value: offer.price, currency: 'NGN' })
+  }, [enabled])
 
   const incIcon = { globe: <Globe {...ic} />, cart: <ShoppingCart {...ic} />, chart: <BarChart3 {...ic} /> }
   if (enabled === false) return <Unavailable />
@@ -482,6 +487,9 @@ export function OnlineStoreStart() {
     updatePageMetadata({ title: 'Get Started | Online Store | Bakhtech Solutions', description: 'Tell us about your business and we will set up your online store.' })
   }, [])
   useEffect(() => { try { sessionStorage.setItem(FORM_KEY, JSON.stringify(a)) } catch { /* ignore */ } }, [a])
+  useEffect(() => {
+    if (enabled) trackMetaEvent('InitiateCheckout', { content_name: 'Online store package', content_category: 'Online store form', value: offer.price, currency: 'NGN' })
+  }, [enabled])
 
   const set = (k: string, v: string) => { setA((prev) => ({ ...prev, [k]: v })); setError(''); if (invalid === k) setInvalid('') }
 
@@ -525,9 +533,9 @@ export function OnlineStoreStart() {
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.errors ? String(Object.values(result.errors).flat()[0]) : result.message || 'Something went wrong. Please try again.')
       try { sessionStorage.removeItem(FORM_KEY) } catch { /* ignore */ }
-      const w = window as unknown as { gtag?: (...args: unknown[]) => void; fbq?: (...args: unknown[]) => void }
+      const w = window as unknown as { gtag?: (...args: unknown[]) => void }
       w.gtag?.('event', 'generate_lead', { lead_ref: result.reference, value: offer.price, currency: 'NGN' })
-      w.fbq?.('track', 'Lead')
+      trackMetaEvent('Lead', { content_name: 'Online store package', content_category: options.business_type.find(([k]) => k === a.business_type)?.[1], value: offer.price, currency: 'NGN' }, { eventId: result.reference, user: { email: a.email, phone: a.phone, name: a.name } })
       navigate('/online-store/thank-you', { state: { reference: result.reference, name: a.name.trim(), pref: a.contact_pref } })
     } catch (err) {
       setError(err instanceof TypeError ? 'You seem to be offline. Check your connection and try again.' : (err as Error).message)

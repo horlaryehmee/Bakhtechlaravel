@@ -5,6 +5,7 @@ import { Boxes } from '@/components/ui/background-boxes'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { contactItems } from '@/data/site'
 import { ApiError, api } from '@/lib/api'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 
 function contactHref(label: string, value: string) {
   if (label.toLowerCase() === 'email') return `mailto:${value}`
@@ -51,6 +52,7 @@ export function Contact() {
         submittedAt,
       })
 
+      trackMetaEvent('Lead', { content_name: 'Contact form', content_category: form.subject || undefined }, { user: { email: form.email, phone: form.phone, name: form.name } })
       setStatus('sent')
       setFeedback(result.message || 'Thanks. Your message has been received.')
       setForm({

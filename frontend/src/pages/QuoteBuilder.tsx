@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, MessageCircle } from 'lucide-react'
 import { investment, money, quoteApi, type Catalog, type Configuration, type Estimate } from '@/lib/quote-builder'
 import { chooseProject, detailsComplete } from '@/lib/quote-builder-state'
+import { trackMetaEvent } from '@/lib/meta-pixel'
 import './quote-builder.css'
 
 const empty: Configuration = { project_type: '', discovery: '', answers: {}, features: [] }
@@ -51,7 +52,7 @@ export function QuoteBuilder() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (submitting) return
     const lead = Object.fromEntries(new FormData(event.currentTarget)); setSubmitting(true); setError('')
-    try { const result = await quoteApi<{ reference: string }>('quotes', { ...config, ...lead }); setReference(result.reference) } catch (e) { setError((e as Error).message) } finally { setSubmitting(false) }
+    try { const result = await quoteApi<{ reference: string }>('quotes', { ...config, ...lead }); trackMetaEvent('Lead', { content_name: 'Quote builder', content_category: estimate?.recommended_type, value: estimate?.estimated_min ?? undefined, currency: estimate?.estimated_min ? 'NGN' : undefined }, { eventId: result.reference, user: { email: String(lead.email ?? ''), phone: String(lead.phone ?? ''), name: String(lead.name ?? '') } }); setReference(result.reference) } catch (e) { setError((e as Error).message) } finally { setSubmitting(false) }
   }
   return <div className="qb qb-homepage">
     <header className="qb-header"><Link to="/" className="qb-brand" aria-label="Bakhtech Solutions home"><img src={whiteBakhtechLogo} alt="Bakhtech Solutions" width="120" height="40" /></Link><span className="qb-header-note">Website & application estimator</span><AnimatedCta to="/booking" label="Chat with us" icon={<MessageCircle size={16}/>} className="qb-home-cta" /></header>

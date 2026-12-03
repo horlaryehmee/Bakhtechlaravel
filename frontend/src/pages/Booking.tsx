@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import { useParams } from "react-router-dom";
 import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, ExternalLink, Globe2, Loader2, MapPin, MessageSquare, MonitorUp, Phone, Video } from "lucide-react";
 import { CountrySelector, DialCodePreview, defaultCountries, usePhoneInput, type CountryIso2 } from "react-international-phone";
@@ -343,6 +344,7 @@ export function Booking() {
       });
       setConfirmedBooking(result.booking);
       reportBookingConversion();
+      trackMetaEvent("Schedule", { content_name: selectedType.name }, { eventId: `booking-${result.booking.id}`, user: { email: form.email, phone: form.phone, name: form.name } });
       setCurrentStep(4);
     } catch (saveError) {
       if (saveError instanceof ApiError && saveError.status === 409) {
