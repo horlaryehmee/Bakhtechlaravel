@@ -34,8 +34,10 @@ export const included: { title: string; icon: 'globe' | 'cart' | 'chart'; items:
       'Website designed with your logo and colours',
       'Free .com.ng domain for the first year',
       'Free hosting for the first year',
-      'Payments, delivery fees and categories set up for you',
-      'Walkthrough of your dashboard at handover',
+      'Your product categories set up for you',
+      'Your first few products added from photos you share',
+      'Payments and delivery fees set up for you',
+      'Your own login to add the rest of your products',
     ],
   },
   {
@@ -70,13 +72,14 @@ export const included: { title: string; icon: 'globe' | 'cart' | 'chart'; items:
 
 export const faqs: [string, string][] = [
   ['How much does it cost?', `A one-time payment of ${naira(offer.price)}. You pay ${naira(deposit)} (${offer.depositPercent}%) to start and the balance of ${naira(balance)} when your store is ready.`],
-  ['What is included in the price?', 'The website, setting it up with your logo and colours, your .com.ng domain and hosting for the first year, and a walkthrough of the dashboard.'],
+  ['What is included in the price?', 'The website with your logo and colours, your .com.ng domain and hosting for the first year, your product categories and first few products set up for you, and your own login to the dashboard.'],
+  ['Who adds my products?', 'You do, from your own dashboard, so you stay in control of your prices and stock. Share a few product photos with names and prices and we set up your categories and first products for you, so you can see how it works. Then you add the rest whenever you like.'],
   ['How long does it take?', `Your store is delivered in ${offer.deliveryTime} after the deposit is paid and we receive your logo and details.`],
   ['What happens after the first year?', `Domain and hosting renew at ${naira(offer.renewalPrice)} per year to keep the website online. There is no other yearly fee. The website is yours.`],
   ['Can I use a domain I already own?', 'Yes. Tell us in the form and we will connect your existing domain instead.'],
   ['Do I need any technical knowledge?', 'No. You add products, change prices and manage orders from a simple dashboard on your phone or laptop.'],
   ['How do my customers pay?', 'Through Paystack (card, bank transfer, USSD), direct bank transfer with receipt upload, pay on delivery, or by ordering on WhatsApp. Paystack payments go straight to your own account.'],
-  ['Can I add products myself?', 'Yes, as many as you want. Photos are resized automatically so your store stays fast.'],
+  ['How many products can I add?', 'As many as you want. Photos are resized automatically so your store stays fast on any phone.'],
   ['Do I own the website?', 'Yes. Your website, products, customers and orders belong to you.'],
   ['I need something different.', 'We also build custom websites, booking websites and web apps.'],
 ]

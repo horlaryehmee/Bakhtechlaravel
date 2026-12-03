@@ -244,7 +244,10 @@ Route::get('/quote-builder', function () use ($seoBaseUrl) {
     ]);
 });
 
-Route::get('/online-store', function () use ($seoBaseUrl) {
+Route::get('/online-store', function (Request $request) use ($seoBaseUrl, $notFoundResponse) {
+    if (! \App\Support\OnlineStoreSettings::enabled()) {
+        return $notFoundResponse($request);
+    }
     $price = '₦'.number_format((int) config('store_offer.price'));
 
     return SpaMetadataResponse::make([
@@ -255,7 +258,11 @@ Route::get('/online-store', function () use ($seoBaseUrl) {
     ]);
 });
 
-Route::get('/online-store/{step}', function () use ($seoBaseUrl) {
+Route::get('/online-store/{step}', function (Request $request) use ($seoBaseUrl, $notFoundResponse) {
+    if (! \App\Support\OnlineStoreSettings::enabled()) {
+        return $notFoundResponse($request);
+    }
+
     return SpaMetadataResponse::make([
         'title' => 'Get Started | Online Store | Bakhtech Solutions',
         'description' => 'Tell us about your business and we will set up your online store.',
@@ -393,7 +400,7 @@ Route::get('/book/{slug}', function (string $slug) use ($seoBaseUrl) {
 
 Route::get('/{sitemapFile}', function () use ($seoBaseUrl, $seoStaticPages) {
     $baseUrl = $seoBaseUrl();
-    $paths = $seoStaticPages()->pluck('path')->push('/online-store');
+    $paths = $seoStaticPages()->pluck('path')->when(\App\Support\OnlineStoreSettings::enabled(), fn ($p) => $p->push('/online-store'));
 
     if (Schema::hasTable('pages')) {
         $cmsPaths = DB::table('pages')

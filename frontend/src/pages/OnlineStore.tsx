@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronDown, Clock, CreditCard, Globe, Link2, Mail, Phone, ShoppingCart, Tag, Truck,
+  ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronDown, Clock, CreditCard, Globe, ImagePlus, Link2, Mail, Phone, ShoppingCart, Tag, Truck, X,
 } from 'lucide-react'
-import { ApiError, api, type StoreLeadInput } from '@/lib/api'
+import { type StoreLeadInput } from '@/lib/api'
 import { updatePageMetadata } from '@/lib/page-metadata'
 import { balance, contact, deposit, faqs, included, naira, offer, options, shot, whatsappLink } from '@/data/online-store'
 import './online-store.css'
 
+const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const START = '/online-store/start'
 const PORTFOLIO = '/portfolio'
 const ATTR_KEY = 'bk-online-store-attr'
@@ -165,11 +166,46 @@ function useAttribution() {
   }, [location.search])
 }
 
+/** The page can be switched off in Admin → Online store. */
+function usePageEnabled() {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  useEffect(() => {
+    let alive = true
+    fetch(`${API}/api/store-leads/status`, { headers: { Accept: 'application/json' } })
+      .then((r) => r.json()).then((d) => { if (alive) setEnabled(d.enabled !== false) })
+      .catch(() => { if (alive) setEnabled(true) })
+    return () => { alive = false }
+  }, [])
+  return enabled
+}
+
+function Unavailable() {
+  return (
+    <div className="os">
+      <Header minimal />
+      <main className="os-form-page">
+        <div className="os-form-wrap">
+          <div className="os-card os-thanks">
+            <h1>This page isn't available right now</h1>
+            <p>Our online store package is not taking new requests at the moment. We still build websites, online stores and web apps, so talk to us about your project.</p>
+            <div className="os-thanks-actions">
+              <ChipBtn to="/booking">Book a free call</ChipBtn>
+              <Link className="os-btn os-btn-ghost" to={PORTFOLIO}>See our projects</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  )
+}
+
 /* ---------- Landing page ---------- */
 
 export function OnlineStore() {
   const [view, setView] = useState<'store' | 'admin'>('store')
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const enabled = usePageEnabled()
   useAttribution()
 
   useEffect(() => {
@@ -180,6 +216,7 @@ export function OnlineStore() {
   }, [])
 
   const incIcon = { globe: <Globe {...ic} />, cart: <ShoppingCart {...ic} />, chart: <BarChart3 {...ic} /> }
+  if (enabled === false) return <Unavailable />
 
   return (
     <div className="os">
@@ -298,7 +335,7 @@ export function OnlineStore() {
             <div className="os-card os-box">
               <p className="os-label">What we need from you</p>
               <ul className="os-ticks">
-                {['Business name and logo (if you have one)', 'Product photos, names and prices', 'Delivery fees for the states you deliver to', 'Bank account details for transfers', 'Paystack account, if you want online payments', 'Your preferred domain name (e.g. yourbrand.com.ng)'].map((t) => <li key={t}><Check {...ic} />{t}</li>)}
+                {['Business name and logo (if you have one)', 'A few product photos with names and prices, so we can set up your categories and first products', 'Delivery fees for the states you deliver to', 'Bank account details for transfers', 'Paystack account, if you want online payments', 'Your preferred domain name (e.g. yourbrand.com.ng)'].map((t) => <li key={t}><Check {...ic} />{t}</li>)}
               </ul>
             </div>
           </div>
@@ -311,8 +348,8 @@ export function OnlineStore() {
             <ol className="os-steps">
               <li className="os-card"><span className="os-step-n">1</span><h3>Fill the form</h3><p>Tell us what you sell and how to reach you. About one minute.</p></li>
               <li className="os-card"><span className="os-step-n">2</span><h3>Pay {naira(deposit)} to start</h3><p>We call you, confirm the details and you pay the {offer.depositPercent}% deposit.</p></li>
-              <li className="os-card"><span className="os-step-n">3</span><h3>We build it</h3><p>Domain, hosting, design, payments and delivery fees, done in {offer.deliveryTime}.</p></li>
-              <li className="os-card"><span className="os-step-n">4</span><h3>Pay the balance, go live</h3><p>You review the store, pay {naira(balance)}, and we hand it over.</p></li>
+              <li className="os-card"><span className="os-step-n">3</span><h3>We build it</h3><p>Domain, hosting, design, payments, your categories and first few products, done in {offer.deliveryTime}.</p></li>
+              <li className="os-card"><span className="os-step-n">4</span><h3>Get your login, add products</h3><p>You pay the {naira(balance)} balance, get your own login and add the rest of your products.</p></li>
             </ol>
           </div>
         </section>
@@ -383,6 +420,7 @@ export function OnlineStore() {
 /* ---------- Lead form ---------- */
 
 type Answers = Record<string, string>
+const MAX_PHOTOS = 5
 const STEPS = [
   { title: 'What do you sell?', sub: 'Pick the one closest to your business.' },
   { title: 'A few quick questions', sub: 'So we know how to set up your store.' },
@@ -417,8 +455,28 @@ export function OnlineStoreStart() {
   const [invalid, setInvalid] = useState('')
   const [sending, setSending] = useState(false)
   const [honeypot, setHoneypot] = useState('')
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([])
   const headRef = useRef<HTMLDivElement>(null)
+  const enabled = usePageEnabled()
   useAttribution()
+
+
+  const addPhotos = (files: FileList | null) => {
+    if (!files) return
+    const picked = Array.from(files)
+    const bad = picked.find((f) => !/^image\/(jpeg|png|webp)$/.test(f.type))
+    if (bad) { setError('Product photos must be JPG, PNG or WebP images.'); return }
+    if (picked.some((f) => f.size > 6 * 1024 * 1024)) { setError('Each product photo must be 6 MB or smaller.'); return }
+    const room = MAX_PHOTOS - photos.length
+    if (picked.length > room) setError(`You can share up to ${MAX_PHOTOS} photos here. Send the rest on WhatsApp.`)
+    else setError('')
+    picked.slice(0, Math.max(0, room)).forEach((file) => {
+      const reader = new FileReader()
+      reader.onload = () => setPhotos((prev) => (prev.length < MAX_PHOTOS ? [...prev, { file, url: String(reader.result) }] : prev))
+      reader.readAsDataURL(file)
+    })
+  }
+  const removePhoto = (i: number) => setPhotos((prev) => prev.filter((_, n) => n !== i))
 
   useEffect(() => {
     updatePageMetadata({ title: 'Get Started | Online Store | Bakhtech Solutions', description: 'Tell us about your business and we will set up your online store.' })
@@ -453,23 +511,31 @@ export function OnlineStoreStart() {
     let attr: Partial<StoreLeadInput> = {}
     try { attr = JSON.parse(sessionStorage.getItem(ATTR_KEY) || '{}') } catch { /* ignore */ }
     try {
-      const result = await api.submitStoreLead({
+      const fields: Partial<StoreLeadInput> = {
         ...attr,
         name: a.name.trim(), business_name: a.business_name?.trim() || undefined, email: a.email.trim(), phone: a.phone.trim(),
         business_type: a.business_type, current_channel: a.current_channel, ordering: a.ordering, timeline: a.timeline,
         product_count: a.product_count, has_domain: a.has_domain, contact_pref: a.contact_pref, message: a.message?.trim() || undefined,
         website: honeypot, submittedAt,
-      })
+      }
+      const body = new FormData()
+      Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') body.append(k, String(v)) })
+      photos.forEach((p) => body.append('product_images[]', p.file))
+      const response = await fetch(`${API}/api/store-leads`, { method: 'POST', body, headers: { Accept: 'application/json' } })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.errors ? String(Object.values(result.errors).flat()[0]) : result.message || 'Something went wrong. Please try again.')
       try { sessionStorage.removeItem(FORM_KEY) } catch { /* ignore */ }
       const w = window as unknown as { gtag?: (...args: unknown[]) => void; fbq?: (...args: unknown[]) => void }
       w.gtag?.('event', 'generate_lead', { lead_ref: result.reference, value: offer.price, currency: 'NGN' })
       w.fbq?.('track', 'Lead')
       navigate('/online-store/thank-you', { state: { reference: result.reference, name: a.name.trim(), pref: a.contact_pref } })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'You seem to be offline. Check your connection and try again.')
+      setError(err instanceof TypeError ? 'You seem to be offline. Check your connection and try again.' : (err as Error).message)
       setSending(false)
     }
   }
+
+  if (enabled === false) return <Unavailable />
 
   const field = (k: string, label: ReactNode, props: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="os-field">
@@ -534,6 +600,24 @@ export function OnlineStoreStart() {
                   {field('business_name', <>Business name <em>(optional)</em></>, { autoComplete: 'organization', maxLength: 120 })}
                   {field('phone', 'WhatsApp number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 60, placeholder: '0801 234 5678' })}
                   {field('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 190, placeholder: 'you@example.com' })}
+                  <div className="os-field os-full">
+                    <span>Product photos <em>(optional, up to {MAX_PHOTOS})</em></span>
+                    <p className="os-photo-hint">Share a few product photos and we'll use them to set up your categories and first products. You'll add the rest yourself from your dashboard.</p>
+                    <div className="os-photos">
+                      {photos.map((p, i) => (
+                        <div className="os-photo" key={`${p.file.name}-${i}`}>
+                          <img src={p.url} alt={`Product photo ${i + 1}`} />
+                          <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(i)}><X {...ic} /></button>
+                        </div>
+                      ))}
+                      {photos.length < MAX_PHOTOS ? (
+                        <label className="os-photo-add">
+                          <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
+                          <ImagePlus {...ic} /><span>Add photos</span>
+                        </label>
+                      ) : null}
+                    </div>
+                  </div>
                   <div className="os-field os-full"><span>Best way to reach you</span><Chips name="contact_pref" value={a.contact_pref} onPick={(v) => set('contact_pref', v)} /></div>
                   <label className="os-field os-full">
                     <span>Anything else? <em>(optional)</em></span>
@@ -596,14 +680,14 @@ export function OnlineStoreThanks() {
             <ol>
               <li><span className="os-step-n">1</span><div><strong>We contact you</strong>We go through your answers and confirm what your store needs.</div></li>
               <li><span className="os-step-n">2</span><div><strong>You pay {naira(deposit)} to start</strong>That's the {offer.depositPercent}% deposit. We start building straight away.</div></li>
-              <li><span className="os-step-n">3</span><div><strong>Your store is ready in {offer.deliveryTime}</strong>You review it and pay the balance of {naira(balance)}, then we hand it over.</div></li>
+              <li><span className="os-step-n">3</span><div><strong>Your store is ready in {offer.deliveryTime}</strong>We set up your categories and first products from your photos. You pay the balance of {naira(balance)} and get your own login to add the rest.</div></li>
             </ol>
           </div>
 
           <div className="os-card os-prep">
             <h2>To finish faster, get these ready</h2>
             <ul className="os-ticks">
-              {['Your logo, if you have one', 'Product photos, names and prices', 'Delivery fees for the states you deliver to', 'The bank account customers should pay into'].map((t) => <li key={t}><Check {...ic} />{t}</li>)}
+              {['Your logo, if you have one', 'A few product photos with names and prices', 'Delivery fees for the states you deliver to', 'The bank account customers should pay into'].map((t) => <li key={t}><Check {...ic} />{t}</li>)}
             </ul>
           </div>
 

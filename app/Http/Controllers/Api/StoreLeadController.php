@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\CrmAutomationService;
+use App\Services\OnlineStoreMailer;
+use App\Support\OnlineStoreSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -49,8 +50,20 @@ class StoreLeadController extends Controller
 
     private const RECEIVED = 'Thanks. We have received your details.';
 
+    public const MAX_IMAGES = 5;
+
+    /** Whether the page is switched on (Admin → Online store). */
+    public function status()
+    {
+        return response()->json(['enabled' => OnlineStoreSettings::enabled()]);
+    }
+
     public function store(Request $request)
     {
+        if (! OnlineStoreSettings::enabled()) {
+            return response()->json(['message' => 'This page is not taking new requests right now. Please contact us on WhatsApp.'], 403);
+        }
+
         $in = fn (string $key) => ['nullable', Rule::in(array_keys(self::OPTIONS[$key]))];
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
@@ -74,6 +87,13 @@ class StoreLeadController extends Controller
             'utm_campaign' => ['nullable', 'string', 'max:100'],
             'website' => ['nullable', 'string', 'max:120'],   // honeypot
             'submittedAt' => ['nullable', 'integer'],
+            'product_images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
+            'product_images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+        ], [
+            'product_images.max' => 'You can share up to '.self::MAX_IMAGES.' product photos.',
+            'product_images.*.image' => 'Product photos must be JPG, PNG or WebP images.',
+            'product_images.*.mimes' => 'Product photos must be JPG, PNG or WebP images.',
+            'product_images.*.max' => 'Each product photo must be 6 MB or smaller.',
         ]);
 
         $data['phone'] = trim($data['phone']);
@@ -82,7 +102,11 @@ class StoreLeadController extends Controller
         $ipHash = ($ip = trim((string) $request->ip())) !== '' ? hash('sha256', config('app.key').'|'.$ip) : null;
 
         $spam = $this->spamReason($data, $ipHash);
+        $data['image_count'] = $spam ? 0 : count($request->file('product_images', []));
         $id = $this->insertLead($request, $data, $ipHash, $spam ? 'spam' : 'received', $spam);
+        if (! $spam && $data['image_count']) {
+            $this->storeImages($request, $id);
+        }
         $lead = DB::table('store_leads')->find($id);
 
         if ($spam) {
@@ -95,9 +119,21 @@ class StoreLeadController extends Controller
             report($e); // the lead is saved; the CRM page will pick it up on its next sync
         }
 
-        $this->notifyTeam($lead);
+        app(OnlineStoreMailer::class)->sendAll($lead);
 
         return response()->json(['message' => self::RECEIVED, 'reference' => $lead->reference]);
+    }
+
+    /** Product photos are private: only admins can view them (Admin → Online store). */
+    private function storeImages(Request $request, int $id): void
+    {
+        $reference = DB::table('store_leads')->where('id', $id)->value('reference');
+        $paths = [];
+        foreach ($request->file('product_images', []) as $file) {
+            $ext = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
+            $paths[] = $file->storeAs('store-leads/'.$reference, Str::random(24).'.'.$ext, 'local');
+        }
+        DB::table('store_leads')->where('id', $id)->update(['product_images' => json_encode(array_values(array_filter($paths))), 'updated_at' => now()]);
     }
 
     /** 0-100: how ready this lead is to buy. */
@@ -151,6 +187,7 @@ class StoreLeadController extends Controller
             'Wants to start' => $label('timeline'),
             'WhatsApp / phone' => $data['phone'],
             'Prefers' => $label('contact_pref'),
+            'Product photos' => ! empty($data['image_count']) ? $data['image_count'].' uploaded' : null,
             'Lead score' => $score.' ('.self::temperature($score).')',
             'Message' => trim((string) ($data['message'] ?? '')) ?: null,
         ])->filter()->map(fn ($v, $k) => "{$k}: {$v}")->implode("\n");
@@ -240,48 +277,5 @@ class StoreLeadController extends Controller
                 $q->whereNull('last_interaction_at')->orWhere('last_interaction_at', '<', $lead->created_at);
             })->update(['last_interaction_at' => $lead->created_at]);
         }
-    }
-
-    private function notifyTeam(object $lead): void
-    {
-        $settings = DB::table('settings')->pluck('value', 'key');
-        $to = strtolower(trim((string) ($settings['contactEmail'] ?? $settings['company_email'] ?? config('mail.from.address') ?? '')));
-        if (! filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            DB::table('store_leads')->where('id', $lead->id)->update(['status' => 'missing_recipient', 'updated_at' => now()]);
-
-            return;
-        }
-
-        $rows = collect(explode("\n", (string) $lead->summary))->map(function ($line) {
-            [$k, $v] = array_pad(explode(': ', $line, 2), 2, '');
-
-            return '<tr><td style="padding:6px 12px 6px 0;color:#6b6a66;white-space:nowrap;vertical-align:top">'.e($k).'</td><td style="padding:6px 0;color:#111">'.nl2br(e($v)).'</td></tr>';
-        })->implode('');
-        $html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">'
-            .'<h2 style="margin:0 0 4px">New online store lead · '.e($lead->reference).'</h2>'
-            .'<p style="margin:0 0 16px;color:#6b6a66">'.e($lead->name).' · '.e($lead->email).' · '.e($lead->phone).'</p>'
-            .'<table style="border-collapse:collapse">'.$rows.'</table>'
-            .'<p style="margin-top:18px"><a href="https://wa.me/'.e($this->waNumber($lead->phone)).'">Message on WhatsApp</a></p></div>';
-        $text = "New online store lead {$lead->reference}\n{$lead->name} <{$lead->email}>\n\n{$lead->summary}";
-
-        try {
-            Mail::html($html, function ($m) use ($to, $lead, $text) {
-                $m->to($to)->replyTo($lead->email, $lead->name)
-                    ->subject('New online store lead: '.$lead->name.($lead->business_name ? ' ('.$lead->business_name.')' : ''))
-                    ->getHeaders()->addTextHeader('X-Bakhtech-Source', 'online-store');
-                $m->getSymfonyMessage()->text($text);
-            });
-            DB::table('store_leads')->where('id', $lead->id)->update(['status' => 'notified', 'notified_at' => now(), 'updated_at' => now()]);
-        } catch (\Throwable $e) {
-            report($e);
-            DB::table('store_leads')->where('id', $lead->id)->update(['status' => 'notification_failed', 'updated_at' => now()]);
-        }
-    }
-
-    private function waNumber(string $phone): string
-    {
-        $digits = preg_replace('/\D+/', '', $phone);
-
-        return str_starts_with($digits, '0') ? '234'.substr($digits, 1) : $digits;
     }
 }

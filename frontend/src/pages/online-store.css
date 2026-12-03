@@ -389,3 +389,14 @@ html:has(.os) { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-
 .os .os-thanks-actions { flex-wrap: wrap; gap: 10px; }
 /* The site styles headings and form fields with its own fonts; keep Outfit here. */
 .os h1, .os h2, .os h3, .os p, .os a, .os button, .os input, .os textarea, .os label, .os span, .os li, .os dt, .os dd, .os small, .os strong, .os summary { font-family: var(--font); }
+/* Product photo upload */
+.os .os-photo-hint { color: var(--muted); font-size: .86rem; font-weight: 400; margin: -2px 0 4px; }
+.os .os-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.os .os-photo { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid rgba(17, 17, 17, .12); }
+.os .os-photo img { width: 100%; height: 100%; object-fit: cover; }
+.os .os-photo button { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(17, 17, 17, .75); color: #fff; cursor: pointer; }
+.os .os-photo button .os-ic { width: 14px; height: 14px; }
+.os .os-photo-add { position: relative; aspect-ratio: 1; display: grid; place-items: center; align-content: center; gap: 4px; border: 1.5px dashed rgba(17, 17, 17, .25); border-radius: 10px; background: var(--soft); color: var(--muted); font-size: .8rem; font-weight: 500; cursor: pointer; text-align: center; }
+.os .os-photo-add:hover { border-color: var(--ink); color: var(--ink); }
+.os .os-photo-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.os .os-photo-add .os-ic { width: 22px; height: 22px; }

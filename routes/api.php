@@ -39,7 +39,8 @@ Route::get('/health', [HealthController::class, 'health']);
 Route::get('/ready', [HealthController::class, 'ready']);
 Route::get('/sitemap.xml', function () {
     $baseUrl = rtrim((string) config('app.url', 'https://bakhtech.com.ng'), '/');
-    $paths = collect(['/', '/about', '/portfolio', '/pricing', '/online-store', '/booking', '/contact']);
+    $paths = collect(['/', '/about', '/portfolio', '/pricing', '/booking', '/contact'])
+        ->when(\App\Support\OnlineStoreSettings::enabled(), fn ($p) => $p->push('/online-store'));
 
     if (Schema::hasTable('pages')) {
         $cmsPaths = DB::table('pages')
@@ -83,6 +84,19 @@ Route::middleware('throttle:public-read')->group(function () {
 });
 Route::post('/contact', [BakhtechApiController::class, 'submitContact'])->middleware(['throttle:public-write', 'throttle:3,1']);
 Route::post('/store-leads', [\App\Http\Controllers\Api\StoreLeadController::class, 'store'])->middleware(['throttle:public-write', 'throttle:5,1']);
+Route::get('/store-leads/status', [\App\Http\Controllers\Api\StoreLeadController::class, 'status'])->middleware('throttle:public-read');
+Route::prefix('admin/online-store')->middleware([RequireAdminToken::class, 'admin.role:admin', 'throttle:admin-read'])->group(function () {
+    $c = \App\Http\Controllers\Api\StoreLeadAdminController::class;
+    Route::get('/leads', [$c, 'index']);
+    Route::get('/leads/export', [$c, 'export']);
+    Route::get('/leads/{id}', [$c, 'show'])->whereNumber('id');
+    Route::get('/leads/{id}/images/{index}', [$c, 'image'])->whereNumber('id')->whereNumber('index');
+    Route::patch('/leads/{id}', [$c, 'update'])->whereNumber('id')->middleware('throttle:admin-write');
+    Route::delete('/leads/{id}', [$c, 'destroy'])->whereNumber('id')->middleware('throttle:admin-write');
+    Route::get('/settings', [$c, 'settings']);
+    Route::put('/settings', [$c, 'updateSettings'])->middleware('throttle:admin-write');
+    Route::post('/test-email', [$c, 'testEmail'])->middleware('throttle:10,1');
+});
 Route::get('/crm/email/open/{token}', [CrmMarketingController::class, 'trackEmailOpen'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:240,1');
 Route::get('/crm/unsubscribe/{contact}', [CrmMarketingController::class, 'unsubscribe'])->name('crm.unsubscribe')->middleware(['signed', 'throttle:public-read'])->whereNumber('contact');
 Route::post('/pricing/checkout', [PricingController::class, 'createDocumentFromPlan'])->middleware('throttle:public-write');

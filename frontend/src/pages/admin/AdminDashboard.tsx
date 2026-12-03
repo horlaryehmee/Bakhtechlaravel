@@ -18,6 +18,7 @@ import {
   FileText,
   FileText as InvoiceIcon,
   FileText as QuoteIcon,
+  Store as OnlineStoreIcon,
   FolderKanban,
   Gauge,
   GripVertical,
@@ -95,12 +96,13 @@ import {
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { QuoteBuilderAdmin } from '@/pages/admin/QuoteBuilderAdmin'
+import { OnlineStoreAdmin } from '@/pages/admin/OnlineStoreAdmin'
 import { AdminPostsWorkspace } from '@/pages/admin/AdminPostsWorkspace'
 import { PortalWorkspace } from '@/pages/portal/PortalWorkspace'
 import { CrmWorkspace, type CrmView } from '@/pages/admin/CrmWorkspace'
 import { isVideoUrl } from '@/lib/project-media'
 
-type AdminSection = 'client-projects' | 'dashboard' | 'crm' | 'pages' | 'posts' | 'projects' | 'reviews' | 'library' | 'seo' | 'bookings' | 'pricing' | 'quote-builder' | 'invoices' | 'users' | 'settings'
+type AdminSection = 'client-projects' | 'dashboard' | 'crm' | 'pages' | 'posts' | 'projects' | 'reviews' | 'library' | 'seo' | 'bookings' | 'pricing' | 'quote-builder' | 'online-store' | 'invoices' | 'users' | 'settings'
 type BookingAdminSection = 'dashboard' | 'calendars' | 'bookings' | 'availability' | 'settings'
 type InvoiceSubsection = 'dashboard' | 'invoices' | 'quotes' | 'receipts' | 'emails' | 'contacts' | 'settings' | 'import' | 'create'
 type CalendarSettingsSection = 'form' | 'locations' | 'payment' | 'email' | 'availability'
@@ -556,6 +558,7 @@ const menuItems: Array<{ id: AdminSection; label: string; icon: typeof LayoutDas
   { id: 'bookings', label: 'Bookings', icon: CalendarDays },
   { id: 'pricing', label: 'Pricing', icon: CreditCard },
   { id: 'quote-builder', label: 'Quote builder', icon: QuoteIcon },
+  { id: 'online-store', label: 'Online store', icon: OnlineStoreIcon },
   { id: 'invoices', label: 'Invoices', icon: Wallet },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -883,7 +886,7 @@ export function AdminDashboard({ initialSection }: { initialSection?: AdminSecti
   const adminLocation = useLocation()
   const token = getAdminToken()
   const initialAdminCache = useMemo(() => readAdminDataCache(), [])
-  const [storedSection, setStoredSection] = useState<AdminSection>(() => initialSection ?? storedAdminView('bakhtech-admin-section', 'dashboard', ['dashboard', 'crm', 'pages', 'posts', 'projects', 'reviews', 'library', 'seo', 'bookings', 'pricing', 'quote-builder', 'invoices', 'users', 'settings']))
+  const [storedSection, setStoredSection] = useState<AdminSection>(() => initialSection ?? storedAdminView('bakhtech-admin-section', 'dashboard', ['dashboard', 'crm', 'pages', 'posts', 'projects', 'reviews', 'library', 'seo', 'bookings', 'pricing', 'quote-builder', 'online-store', 'invoices', 'users', 'settings']))
   const inClientProjects = adminLocation.pathname.startsWith('/admin/dashboard/client-projects')
   const activeSection: AdminSection = inClientProjects ? 'client-projects' : storedSection
   const setActiveSection = (section: AdminSection) => {
@@ -9665,6 +9668,7 @@ export function AdminDashboard({ initialSection }: { initialSection?: AdminSecti
       case 'seo': return renderSeo()
       case 'bookings': return renderBookings()
       case 'pricing': return renderPricing()
+      case 'online-store': return <div className="space-y-6"><PanelHeader eyebrow="Online store" title="Online store page" text="Turn the /online-store page on or off, follow up on form records, and manage the automatic emails sent to your team and to clients." /><OnlineStoreAdmin /></div>
       case 'quote-builder': return <div className="space-y-6"><PanelHeader eyebrow="Quote builder" title="Project estimates and quote requests" text="Manage project types, functionality, pricing rules, and submitted requirements." /><QuoteBuilderAdmin /></div>
       case 'invoices': return renderInvoices()
       case 'users': return renderUsers()
