@@ -1,0 +1,37 @@
+{
+  "desktop": {
+    "width": 1280,
+    "height": 5886
+  },
+  "home": {
+    "height": 2097,
+    "scroll": 1053,
+    "tap": {
+      "x": 269,
+      "y": 380
+    }
+  },
+  "product": {
+    "height": 1514,
+    "scroll": 470,
+    "tap": {
+      "x": 268,
+      "y": 464
+    }
+  },
+  "drawer": {
+    "tap": {
+      "x": 195,
+      "y": 748
+    },
+    "panelLeft": 0
+  },
+  "checkout": {
+    "height": 2400,
+    "scroll": 720
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  }
+}

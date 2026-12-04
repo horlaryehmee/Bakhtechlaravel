@@ -7,6 +7,7 @@ import { type StoreLeadInput } from '@/lib/api'
 import { trackMetaEvent } from '@/lib/meta-pixel'
 import { updatePageMetadata } from '@/lib/page-metadata'
 import { balance, contact, deposit, faqs, included, naira, offer, options, shot, whatsappLink } from '@/data/online-store'
+import { DemoBrowser, DemoPhone } from './OnlineStoreDemo'
 import './online-store.css'
 
 const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
@@ -44,14 +45,6 @@ function BrowserShot({ file, alt, className = '' }: { file: string; alt: string;
     <figure className={`os-shot ${className}`}>
       <div className="os-shot-bar"><i /><i /><i /></div>
       <img src={shot(file)} alt={alt} width={1440} height={900} loading="lazy" decoding="async" />
-    </figure>
-  )
-}
-
-function PhoneShot({ file, alt, className = '' }: { file: string; alt: string; className?: string }) {
-  return (
-    <figure className={`os-phone ${className}`}>
-      <img src={shot(file)} alt={alt} width={390} height={844} loading="lazy" decoding="async" />
     </figure>
   )
 }
@@ -235,7 +228,7 @@ export function OnlineStore() {
               <p className="os-hero-sub">A fast, professional store where customers browse, order on WhatsApp or pay online, while you manage everything from your phone. Free .com.ng domain and hosting for the first year.</p>
               <div className="os-hero-actions">
                 <ChipBtn to={START} light>Get started</ChipBtn>
-                <a className="os-btn os-btn-outline-light" href={whatsappLink()} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /> Chat on WhatsApp</a>
+                <a className="os-btn os-btn-outline-light os-btn-wa" href={whatsappLink()} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span className="os-wa-long">Chat on WhatsApp</span><span className="os-wa-short">WhatsApp</span></a>
               </div>
               <ul className="os-hero-points">
                 <li><Check {...ic} />Pay {offer.depositPercent}% to start</li>
@@ -244,8 +237,8 @@ export function OnlineStore() {
               </ul>
             </div>
             <div className="os-hero-visual">
-              <BrowserShot file="store-volt-home.webp" alt="Example online store homepage" className="os-hero-shot" />
-              <PhoneShot file="store-glow-phone-product.webp" alt="Product page on a phone" className="os-hero-phone" />
+              <DemoBrowser className="os-hero-shot" />
+              <DemoPhone className="os-hero-phone" />
             </div>
           </div>
         </section>

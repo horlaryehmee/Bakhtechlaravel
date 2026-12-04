@@ -400,3 +400,67 @@ html:has(.os) { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-
 .os .os-photo-add:hover { border-color: var(--ink); color: var(--ink); }
 .os .os-photo-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .os .os-photo-add .os-ic { width: 22px; height: 22px; }
+
+/* ===== Hero demo: live store (desktop scroll + phone walk-through) ===== */
+.os .os-demo-browser { display: block; text-decoration: none; position: relative; }
+.os .os-demo-browser .os-shot-bar { align-items: center; }
+.os .os-demo-url { margin-left: 10px; font-size: .72rem; color: #6b6a66; background: #fff; border: 1px solid rgba(17, 17, 17, .08); border-radius: 6px; padding: 2px 10px; }
+.os .os-demo-live { margin-left: auto; font-size: .7rem; font-weight: 600; color: #15803d; }
+.os .os-demo-url, .os .os-demo-live { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.os .os-demo-url { min-width: 0; }
+@media (max-width: 560px) {
+  .os .os-demo-browser .os-shot-bar { gap: 4px; padding: 6px 8px; }
+  .os .os-demo-browser .os-shot-bar i { width: 6px; height: 6px; }
+  .os .os-demo-url { margin-left: 6px; font-size: .58rem; padding: 1px 7px; }
+  .os .os-demo-live { font-size: .58rem; flex: none; }
+}
+.os .os-demo-view { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #fff; }
+.os .os-demo-browser .os-demo-view img { position: absolute; inset: 0 0 auto 0; width: 100%; height: auto; aspect-ratio: auto; object-fit: initial; will-change: transform; }
+.os .os-demo-scroll { animation: os-demo-scroll 42s cubic-bezier(.45, 0, .25, 1) infinite; }
+.os .os-demo-browser:hover .os-demo-scroll { animation-play-state: paused; }
+@keyframes os-demo-scroll {
+  0%, 7%   { transform: translateY(0); }
+  17%, 24% { transform: translateY(calc(var(--travel) * -.2)); }
+  34%, 41% { transform: translateY(calc(var(--travel) * -.42)); }
+  51%, 58% { transform: translateY(calc(var(--travel) * -.64)); }
+  68%, 75% { transform: translateY(calc(var(--travel) * -.84)); }
+  83%, 89% { transform: translateY(calc(var(--travel) * -1)); }
+  97%, 100% { transform: translateY(0); }
+}
+
+.os .os-demo-phone { padding: 5px; }
+.os .os-demo-screen { position: relative; aspect-ratio: 390 / 844; overflow: hidden; border-radius: 17px; background: #fff; transition: opacity .4s ease; }
+.os .os-demo-screen.os-fade { opacity: 0; }
+.os .os-demo-page { position: absolute; inset: 0; opacity: 0; }
+.os .os-demo-page.os-on { opacity: 1; transition: opacity .28s ease; }
+.os .os-demo-page > img:first-child { position: absolute; inset: 0 0 auto 0; width: 100%; height: auto; aspect-ratio: auto; border-radius: 0; object-fit: initial; transition-property: transform; transition-timing-function: cubic-bezier(.45, .05, .25, 1); will-change: transform; }
+.os .os-demo-screen .os-demo-bar { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; aspect-ratio: auto; border-radius: 0; object-fit: cover; object-position: bottom; transition: transform .35s ease; box-shadow: 0 -1px 0 rgba(17, 17, 17, .06); }
+.os .os-demo-screen .os-demo-bar.os-hide { transform: translateY(100%); }
+.os .os-demo-screen .os-demo-drawer { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; object-fit: cover; transform: translateX(100%); box-shadow: -12px 0 30px rgba(0, 0, 0, .18); }
+.os .os-demo-screen .os-demo-drawer.os-on { transform: none; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+/* Touch indicator: glides to its target, then presses with a ripple. */
+.os .os-demo-finger { position: absolute; left: 72%; top: 112%; width: 15%; aspect-ratio: 1; margin: -7.5% 0 0 -7.5%; border-radius: 50%; background: rgba(17, 17, 17, .28); border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 6px 16px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none; transition: left .65s cubic-bezier(.3, .7, .3, 1), top .65s cubic-bezier(.3, .7, .3, 1), opacity .25s ease, transform .15s ease; z-index: 3; }
+.os .os-demo-finger.os-on { opacity: 1; }
+.os .os-demo-finger.os-press { transform: scale(.78); background: rgba(17, 17, 17, .42); }
+.os .os-demo-finger::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(255, 196, 0, .95); opacity: 0; }
+.os .os-demo-finger.os-press::after { animation: os-ripple .55s ease-out; }
+@keyframes os-ripple { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2.3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .os .os-demo-scroll { animation: none; }
+}
+
+/* Hero buttons: one compact row on phones */
+.os .os-btn-wa .os-ic { color: #25d366; }
+.os .os-btn-wa:hover { border-color: rgba(37, 211, 102, .6); }
+.os .os-wa-short { display: none; }
+@media (max-width: 480px) {
+  .os .os-hero-actions { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; }
+  .os .os-hero-actions > * { width: 100%; min-width: 0; height: 48px; justify-content: center; }
+  .os .os-hero-actions .os-cbtn { padding: 0 14px 0 6px; gap: 10px; }
+  .os .os-hero-actions .os-cbtn span:last-child { margin: 0; }
+  .os .os-hero-actions .os-cbtn-ic { width: 34px; height: 34px; }
+  .os .os-btn-wa { gap: 7px; padding: 0 10px; background: rgba(37, 211, 102, .08); border-color: rgba(37, 211, 102, .4); font-weight: 600; }
+  .os .os-wa-long { display: none; }
+  .os .os-wa-short { display: inline; }
+}
