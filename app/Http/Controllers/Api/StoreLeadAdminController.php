@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\OnlineStoreAnalytics;
 use App\Services\OnlineStoreMailer;
 use App\Support\OnlineStoreSettings;
 use Illuminate\Http\Request;
@@ -82,8 +83,8 @@ class StoreLeadAdminController extends Controller
             'notes' => $lead->notes,
             'source' => array_filter(['utm_source' => $lead->utm_source, 'utm_medium' => $lead->utm_medium, 'utm_campaign' => $lead->utm_campaign, 'referrer' => $lead->referrer]),
             'spam_reason' => $lead->spam_reason,
-            'notified_at' => $lead->notified_at,
-            'client_notified_at' => $lead->client_notified_at,
+            'notified_at' => OnlineStoreAnalytics::iso($lead->notified_at),
+            'client_notified_at' => OnlineStoreAnalytics::iso($lead->client_notified_at),
             'crm_contact_id' => DB::getSchemaBuilder()->hasTable('crm_contacts') ? DB::table('crm_contacts')->where('email', $lead->email)->value('id') : null,
         ]]);
     }
@@ -146,6 +147,22 @@ class StoreLeadAdminController extends Controller
             }
             fclose($out);
         }, 'online-store-leads-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Funnel analytics: views, visitors, funnel steps, time on page, bounce rate, devices, states… */
+    public function analytics(Request $request, OnlineStoreAnalytics $analytics)
+    {
+        $range = (string) $request->query('range', '7d');
+
+        return response()->json($analytics->report($range));
+    }
+
+    /** Lightweight poll for the "on the page now" list. */
+    public function active(OnlineStoreAnalytics $analytics)
+    {
+        $active = $analytics->active()->values();
+
+        return response()->json(['count' => $active->count(), 'active' => $active]);
     }
 
     public function settings()
@@ -220,7 +237,7 @@ class StoreLeadAdminController extends Controller
             'stage' => $l->stage,
             'status' => $l->status,
             'images' => count(json_decode((string) ($l->product_images ?? '[]'), true) ?: []),
-            'created_at' => $l->created_at,
+            'created_at' => OnlineStoreAnalytics::iso($l->created_at),
         ];
     }
 }

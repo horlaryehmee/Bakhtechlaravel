@@ -93,6 +93,8 @@ Route::prefix('admin/online-store')->middleware([RequireAdminToken::class, 'admi
     Route::get('/leads/{id}/images/{index}', [$c, 'image'])->whereNumber('id')->whereNumber('index');
     Route::patch('/leads/{id}', [$c, 'update'])->whereNumber('id')->middleware('throttle:admin-write');
     Route::delete('/leads/{id}', [$c, 'destroy'])->whereNumber('id')->middleware('throttle:admin-write');
+    Route::get('/analytics', [$c, 'analytics']);
+    Route::get('/analytics/active', [$c, 'active']);
     Route::get('/settings', [$c, 'settings']);
     Route::put('/settings', [$c, 'updateSettings'])->middleware('throttle:admin-write');
     Route::post('/test-email', [$c, 'testEmail'])->middleware('throttle:10,1');

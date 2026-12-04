@@ -11,14 +11,14 @@ class IpGeolocationService
 {
     public function locate(?string $ip): array
     {
-        $empty = ['country' => null, 'city' => null];
+        $empty = ['country' => null, 'region' => null, 'city' => null];
         $ip = trim((string) $ip);
 
         if (!(bool) config('services.ip_geolocation.enabled', true) || !$this->isPublicIp($ip)) {
             return $empty;
         }
 
-        $cacheKey = 'ip-geolocation:' . hash('sha256', $ip);
+        $cacheKey = 'ip-geolocation:v2:' . hash('sha256', $ip); // v2 adds the region (state)
 
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey, $empty);
@@ -36,6 +36,7 @@ class IpGeolocationService
 
             $location = [
                 'country' => $this->clean($response->json('country') ?? $response->json('country_name')),
+                'region' => $this->clean($response->json('region') ?? $response->json('region_name')),
                 'city' => $this->clean($response->json('city')),
             ];
             Cache::put($cacheKey, $location, now()->addDays(7));

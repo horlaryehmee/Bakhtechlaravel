@@ -23,14 +23,15 @@ class IpGeolocationServiceTest extends TestCase
             'geo.example.test/*' => Http::response([
                 'success' => true,
                 'country' => 'Nigeria',
+                'region' => 'Lagos State',
                 'city' => 'Lagos',
             ]),
         ]);
 
         $service = app(IpGeolocationService::class);
 
-        $this->assertSame(['country' => 'Nigeria', 'city' => 'Lagos'], $service->locate('8.8.8.8'));
-        $this->assertSame(['country' => 'Nigeria', 'city' => 'Lagos'], $service->locate('8.8.8.8'));
+        $this->assertSame(['country' => 'Nigeria', 'region' => 'Lagos State', 'city' => 'Lagos'], $service->locate('8.8.8.8'));
+        $this->assertSame(['country' => 'Nigeria', 'region' => 'Lagos State', 'city' => 'Lagos'], $service->locate('8.8.8.8'));
         Http::assertSentCount(1);
     }
 
@@ -39,7 +40,7 @@ class IpGeolocationServiceTest extends TestCase
         Http::fake();
 
         $this->assertSame(
-            ['country' => null, 'city' => null],
+            ['country' => null, 'region' => null, 'city' => null],
             app(IpGeolocationService::class)->locate('127.0.0.1'),
         );
         Http::assertNothingSent();
@@ -50,7 +51,7 @@ class IpGeolocationServiceTest extends TestCase
         Http::fake(['geo.example.test/*' => Http::response([], 503)]);
 
         $this->assertSame(
-            ['country' => null, 'city' => null],
+            ['country' => null, 'region' => null, 'city' => null],
             app(IpGeolocationService::class)->locate('1.1.1.1'),
         );
     }

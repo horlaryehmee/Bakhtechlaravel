@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronDown, Clock, CreditCard, Globe, ImagePlus, Link2, Mail, Phone, ShoppingCart, Tag, Truck, X,
+  ArrowLeft, ArrowRight, BarChart3, Box, Check, ChevronDown, Clock, CreditCard, Globe, Link2, Mail, Phone, ShoppingCart, Tag, Truck,
 } from 'lucide-react'
 import { type StoreLeadInput } from '@/lib/api'
 import { trackMetaEvent } from '@/lib/meta-pixel'
@@ -418,7 +418,6 @@ export function OnlineStore() {
 /* ---------- Lead form ---------- */
 
 type Answers = Record<string, string>
-const MAX_PHOTOS = 5
 const STEPS = [
   { title: 'What do you sell?', sub: 'Pick the one closest to your business.' },
   { title: 'A few quick questions', sub: 'So we know how to set up your store.' },
@@ -453,28 +452,11 @@ export function OnlineStoreStart() {
   const [invalid, setInvalid] = useState('')
   const [sending, setSending] = useState(false)
   const [honeypot, setHoneypot] = useState('')
-  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([])
   const headRef = useRef<HTMLDivElement>(null)
   const enabled = usePageEnabled()
   useAttribution()
 
 
-  const addPhotos = (files: FileList | null) => {
-    if (!files) return
-    const picked = Array.from(files)
-    const bad = picked.find((f) => !/^image\/(jpeg|png|webp)$/.test(f.type))
-    if (bad) { setError('Product photos must be JPG, PNG or WebP images.'); return }
-    if (picked.some((f) => f.size > 6 * 1024 * 1024)) { setError('Each product photo must be 6 MB or smaller.'); return }
-    const room = MAX_PHOTOS - photos.length
-    if (picked.length > room) setError(`You can share up to ${MAX_PHOTOS} photos here. Send the rest on WhatsApp.`)
-    else setError('')
-    picked.slice(0, Math.max(0, room)).forEach((file) => {
-      const reader = new FileReader()
-      reader.onload = () => setPhotos((prev) => (prev.length < MAX_PHOTOS ? [...prev, { file, url: String(reader.result) }] : prev))
-      reader.readAsDataURL(file)
-    })
-  }
-  const removePhoto = (i: number) => setPhotos((prev) => prev.filter((_, n) => n !== i))
 
   useEffect(() => {
     updatePageMetadata({ title: 'Get Started | Online Store | Bakhtech Solutions', description: 'Tell us about your business and we will set up your online store.' })
@@ -521,7 +503,6 @@ export function OnlineStoreStart() {
       }
       const body = new FormData()
       Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') body.append(k, String(v)) })
-      photos.forEach((p) => body.append('product_images[]', p.file))
       const response = await fetch(`${API}/api/store-leads`, { method: 'POST', body, headers: { Accept: 'application/json' } })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.errors ? String(Object.values(result.errors).flat()[0]) : result.message || 'Something went wrong. Please try again.')
@@ -601,24 +582,6 @@ export function OnlineStoreStart() {
                   {field('business_name', <>Business name <em>(optional)</em></>, { autoComplete: 'organization', maxLength: 120 })}
                   {field('phone', 'WhatsApp number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 60, placeholder: '0801 234 5678' })}
                   {field('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 190, placeholder: 'you@example.com' })}
-                  <div className="os-field os-full">
-                    <span>Product photos <em>(optional, up to {MAX_PHOTOS})</em></span>
-                    <p className="os-photo-hint">Share a few product photos and we'll use them to set up your categories and first products. You'll add the rest yourself from your dashboard.</p>
-                    <div className="os-photos">
-                      {photos.map((p, i) => (
-                        <div className="os-photo" key={`${p.file.name}-${i}`}>
-                          <img src={p.url} alt={`Product photo ${i + 1}`} />
-                          <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(i)}><X {...ic} /></button>
-                        </div>
-                      ))}
-                      {photos.length < MAX_PHOTOS ? (
-                        <label className="os-photo-add">
-                          <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
-                          <ImagePlus {...ic} /><span>Add photos</span>
-                        </label>
-                      ) : null}
-                    </div>
-                  </div>
                   <div className="os-field os-full"><span>Best way to reach you</span><Chips name="contact_pref" value={a.contact_pref} onPick={(v) => set('contact_pref', v)} /></div>
                   <label className="os-field os-full">
                     <span>Anything else? <em>(optional)</em></span>

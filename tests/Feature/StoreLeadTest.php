@@ -209,4 +209,53 @@ class StoreLeadTest extends TestCase
         $this->withToken($token)->deleteJson('/api/admin/online-store/leads/'.$id)->assertOk();
         $this->assertDatabaseMissing('store_leads', ['id' => $id]);
     }
+
+    private function visit(string $session, string $path, int $seconds, array $extra = []): void
+    {
+        DB::table('visits')->insert(array_merge([
+            'visitor_id' => 'v-'.$session, 'session_id' => $session, 'path' => $path, 'duration_seconds' => $seconds,
+            'device_type' => 'mobile', 'browser' => 'Chrome', 'country' => 'Nigeria', 'region' => 'Lagos', 'city' => 'Lekki',
+            'source' => 'Instagram', 'source_type' => 'social', 'created_at' => now()->subHour(), 'updated_at' => now()->subHour(),
+            'last_seen_at' => now()->subHour(),
+        ], $extra));
+    }
+
+    public function test_funnel_analytics_report(): void
+    {
+        $this->visit('bounce', '/online-store', 0);
+        $this->visit('buyer', '/online-store?utm_source=instagram', 40);
+        $this->visit('buyer', '/online-store/start', 60);
+        $this->visit('buyer', '/online-store/thank-you', 15);
+        $this->visit('dropoff', '/online-store', 30, ['device_type' => 'desktop', 'region' => 'FCT', 'city' => 'Abuja']);
+        $this->visit('dropoff', '/online-store/start', 15, ['device_type' => 'desktop', 'region' => 'FCT', 'city' => 'Abuja', 'last_seen_at' => now()->subSeconds(20)]);
+        $this->visit('robot', '/online-store', 0, ['device_type' => 'bot']);
+        $this->visit('other', '/about', 50);
+        $this->postJson('/api/store-leads', $this->payload())->assertOk();
+
+        $r = $this->withToken($this->adminToken())->getJson('/api/admin/online-store/analytics?range=7d')->assertOk()->json();
+
+        $this->assertSame(6, $r['summary']['page_views']);
+        $this->assertSame(3, $r['summary']['sessions']);
+        $this->assertSame(1, $r['summary']['leads']);
+        $this->assertEquals(33.3, $r['summary']['bounce_rate']);         // 1 of 3 landing sessions
+        $this->assertEquals(23, $r['summary']['avg_time_on_page']);      // (0 + 40 + 30) / 3
+        $this->assertSame(1, $r['summary']['active_now']);               // seen 20 seconds ago
+        $this->assertSame([3, 2, 1], array_column($r['funnel'], 'sessions'));
+        $this->assertSame('Lagos, Nigeria', $r['states'][0]['name']);
+        $this->assertSame(2, $r['states'][0]['count']);
+        $this->assertSame('Mobile', $r['devices'][0]['name']);
+        $this->assertSame('Opened the form', $r['active'][0]['step']);
+        $this->assertSame('Lekki, Lagos, Nigeria', collect($r['recent'])->firstWhere('reached', 'thanks')['location']);
+
+        $this->withToken($this->adminToken('viewer'))->getJson('/api/admin/online-store/analytics')->assertForbidden();
+    }
+
+    public function test_visits_record_the_state_from_location_headers(): void
+    {
+        $this->withHeaders(['CF-IPCountry' => 'NG', 'CF-IPCity' => 'Ikeja', 'CF-Region' => 'Lagos'])
+            ->postJson('/api/visits', ['eventType' => 'pageview', 'path' => '/online-store', 'visitorId' => 'abc', 'sessionId' => 'sess-1'])
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('visits', ['path' => '/online-store', 'country' => 'NG', 'region' => 'Lagos', 'city' => 'Ikeja']);
+    }
 }

@@ -1,0 +1,1 @@
+import{$ as e,Y as t,at as n,nt as r,t as i}from"./index-2p3EY7xJ.js";var a=t();function o(){let{template:t=``}=n();return e()?t===`agency-v2`?(0,a.jsx)(i,{preview:!0}):(0,a.jsx)(r,{to:`/admin/dashboard`,replace:!0}):(0,a.jsx)(r,{to:`/admin/login`,replace:!0})}export{o as AdminTemplatePreview};

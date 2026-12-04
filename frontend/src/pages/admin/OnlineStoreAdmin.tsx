@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Download, ExternalLink, ImageIcon, Mail, MessageCircle, Phone, RefreshCw, Save, Search, Send, Trash2 } from 'lucide-react'
 import { getAdminToken } from '@/lib/api'
+import { OnlineStoreAnalytics } from '@/pages/admin/OnlineStoreAnalytics'
 
 /* Admin → Online store: page switch, form records and automatic emails. */
 
@@ -45,7 +46,7 @@ async function adminBlob(path: string): Promise<Blob> {
 }
 
 const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`
-const when = (v: string | null, full = false) => v ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', ...(full ? { timeStyle: 'short' as const } : {}) }).format(new Date(v.replace(' ', 'T'))) : '—'
+const when = (v: string | null, full = false) => v ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', ...(full ? { timeStyle: 'short' as const } : {}) }).format(new Date(v)) : '—'
 const waNumber = (phone: string) => { const d = phone.replace(/\D/g, ''); return d.startsWith('0') ? `234${d.slice(1)}` : d }
 const tempClass = { Hot: 'bg-orange-100 text-orange-700', Warm: 'bg-amber-100 text-amber-700', Cold: 'bg-sky-100 text-sky-700' }
 const stageClass: Record<string, string> = {
@@ -384,7 +385,7 @@ function EmailSettings({ onEnabledChange }: { onEnabledChange: (v: boolean) => v
 /* ---------- Section ---------- */
 
 export function OnlineStoreAdmin() {
-  const [tab, setTab] = useState<'records' | 'emails'>('records')
+  const [tab, setTab] = useState<'records' | 'analytics' | 'emails'>('records')
   const [data, setData] = useState<ListResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -429,15 +430,15 @@ export function OnlineStoreAdmin() {
       </div>
 
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit" role="tablist">
-        {([['records', 'Form records'], ['emails', 'Automatic emails']] as const).map(([id, label]) => (
+        {([['records', 'Form records'], ['analytics', 'Analytics'], ['emails', 'Automatic emails']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === id ? 'bg-white text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900'}`}>{label}</button>
         ))}
       </div>
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error} <button className="font-semibold underline" onClick={reload}>Retry</button></p>}
-      {tab === 'records'
-        ? <Records data={data} reload={reload} loading={loading} query={query} setQuery={setQuery} page={page} setPage={setPage} />
-        : <EmailSettings onEnabledChange={setEnabled} />}
+      {tab === 'records' ? <Records data={data} reload={reload} loading={loading} query={query} setQuery={setQuery} page={page} setPage={setPage} /> : null}
+      {tab === 'analytics' ? <OnlineStoreAnalytics /> : null}
+      {tab === 'emails' ? <EmailSettings onEnabledChange={setEnabled} /> : null}
     </div>
   )
 }

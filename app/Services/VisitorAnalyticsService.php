@@ -63,6 +63,7 @@ class VisitorAnalyticsService
             'ip' => (string) $request->ip(),
             'country' => $location['country'],
             'city' => $location['city'],
+            ...($this->hasRegionColumn() ? ['region' => $location['region']] : []),
             'device_type' => $this->device($userAgent),
             'browser' => $this->browser($userAgent),
             'operating_system' => $this->operatingSystem($userAgent),
@@ -195,6 +196,13 @@ class VisitorAnalyticsService
                     'source_type' => $source['type'],
                 ]);
             });
+    }
+
+    private ?bool $regionColumn = null;
+
+    private function hasRegionColumn(): bool
+    {
+        return $this->regionColumn ??= Schema::hasColumn('visits', 'region');
     }
 
     private function analyticsSchemaReady(): bool
@@ -365,11 +373,13 @@ class VisitorAnalyticsService
     private function location(Request $request): array
     {
         $country = $request->header('CF-IPCountry') ?: $request->header('CloudFront-Viewer-Country') ?: $request->header('X-Vercel-IP-Country');
-        $city = $request->header('CloudFront-Viewer-City') ?: $request->header('X-Vercel-IP-City');
-        $resolved = (! $country || ! $city) ? $this->geolocation->locate($request->ip()) : ['country' => null, 'city' => null];
+        $city = $request->header('CF-IPCity') ?: $request->header('CloudFront-Viewer-City') ?: $request->header('X-Vercel-IP-City');
+        $region = $request->header('CF-Region') ?: $request->header('CloudFront-Viewer-Country-Region-Name') ?: $request->header('X-Vercel-IP-Country-Region');
+        $resolved = (! $country || ! $city || ! $region) ? $this->geolocation->locate($request->ip()) : ['country' => null, 'region' => null, 'city' => null];
 
         return [
             'country' => $country ? Str::limit(urldecode((string) $country), 80, '') : $resolved['country'],
+            'region' => $region ? Str::limit(urldecode((string) $region), 80, '') : ($resolved['region'] ?? null),
             'city' => $city ? Str::limit(urldecode((string) $city), 80, '') : $resolved['city'],
         ];
     }
