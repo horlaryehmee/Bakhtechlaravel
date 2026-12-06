@@ -36,7 +36,7 @@ class SiteIncidentService
         $started = microtime(true);
 
         try {
-            $response = Http::timeout(15)->acceptJson()->get($target);
+            $response = Http::connectTimeout(10)->timeout(20)->retry(3, 5000, throw: false)->acceptJson()->get($target);
             $durationMs = (int) round((microtime(true) - $started) * 1000);
 
             if (! $response->ok()) {

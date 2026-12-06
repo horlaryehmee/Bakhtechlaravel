@@ -17,7 +17,9 @@ class VisitorAnalyticsService
     public function track(Request $request, array $data): void
     {
         $sessionId = (string) ($data['sessionId'] ?? '');
-        $path = Str::limit((string) ($data['path'] ?? '/'), 500, '');
+        $fullPath = (string) ($data['path'] ?? '/');
+        // visits.path is VARCHAR(255); ad clicks append long fbclid/utm query strings.
+        $path = Str::limit($fullPath, 255, '');
         $now = now();
 
         if (! $this->analyticsSchemaReady()) {
@@ -50,7 +52,7 @@ class VisitorAnalyticsService
 
         $userAgent = (string) $request->userAgent();
         $location = $this->location($request);
-        $source = $this->source((string) ($data['referrer'] ?? ''), $path, $userAgent, (string) ($data['sourceHint'] ?? ''));
+        $source = $this->source((string) ($data['referrer'] ?? ''), $fullPath, $userAgent, (string) ($data['sourceHint'] ?? ''));
 
         DB::table('visits')->insert([
             'visitor_id' => (string) ($data['visitorId'] ?? ''),
