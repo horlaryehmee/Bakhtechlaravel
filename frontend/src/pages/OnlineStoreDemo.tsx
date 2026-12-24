@@ -12,7 +12,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
  */
 
 export const DEMO_URL = 'https://ecommerce.bakhtech.com.ng'
-const media = (file: string) => `/online-store-media/demo/${file}`
+// Bump MEDIA_VERSION after re-capturing: the CDN caches these files for a year under the same name.
+const MEDIA_VERSION = "20261224"
+const media = (file: string) => `/online-store-media/demo/${file}?v=${MEDIA_VERSION}`
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Plays only while visible on screen (saves battery on phones). */
@@ -109,7 +111,7 @@ export function DemoPhone({ className = '' }: { className?: string }) {
     let alive = true
     const load = (f: string, tries = 0) => {
       const img = new Image()
-      const url = media(f) + (tries ? `?r=${tries}` : '')
+      const url = media(f) + (tries ? `&r=${tries}` : '')
       img.onload = () => { if (!alive) return; setUrls((u) => ({ ...u, [f]: url })); if (--left === 0) setReady(true) }
       img.onerror = () => { if (tries < 3) window.setTimeout(() => load(f, tries + 1), 800); else if (alive && --left === 0) setReady(true) }
       img.src = url
