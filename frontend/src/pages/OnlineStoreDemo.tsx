@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 /*
  * Hero visuals for /online-store, built from real captures of the live demo store
- * (https://ecommerce.bakhtech.com.ng), stored in public/online-store-media/demo/. If the demo changes,
- * re-capture the images and update the sizes, scroll positions and tap points below (in 390px phone CSS pixels).
+ * (https://ecommerce.bakhtech.com.ng), stored in frontend/public/online-store-media/demo/. If the demo changes,
+ * re-capture the images (frontend/scripts/capture-online-store-demo.mjs, needs playwright + sharp) and update the sizes, scroll positions and tap points below (in 390px phone CSS pixels).
  *
  * - DemoBrowser: the full desktop homepage scrolling slowly inside a browser frame.
  * - DemoPhone:   a scripted walk-through on a phone: tap a product, add it to the cart,
@@ -31,8 +31,8 @@ function useInView<T extends Element>() {
 
 /* ---------- Desktop ---------- */
 
-const DESKTOP = { file: 'desktop-home.webp', width: 1280, height: 5886 }
-// Frame is 16:10, so the visible part is 800/5886 of the page; scroll the rest.
+const DESKTOP = { file: 'desktop-home.webp', width: 1280, height: 5755 }
+// Frame is 16:10, so the visible part is 800/5755 of the page; scroll the rest.
 const DESKTOP_TRAVEL = `${((1 - (DESKTOP.width * 10 / 16) / DESKTOP.height) * 100).toFixed(2)}%`
 
 export function DemoBrowser({ className = '' }: { className?: string }) {
@@ -56,9 +56,9 @@ export function DemoBrowser({ className = '' }: { className?: string }) {
 const VW = 390
 const VH = 844
 const SCREENS = {
-  home: { file: 'm-home.webp', height: 2097, bar: { file: 'm-home-nav.webp', height: 65 } },
-  product: { file: 'm-product.webp', height: 1514, bar: { file: 'm-product-bar.webp', height: 73 } },
-  checkout: { file: 'm-checkout.webp', height: 2400, bar: null },
+  home: { file: 'm-home.webp', height: 6367, bar: { file: 'm-home-nav.webp', height: 65 } },
+  product: { file: 'm-product.webp', height: 4540, bar: { file: 'm-product-bar.webp', height: 73 } },
+  checkout: { file: 'm-checkout.webp', height: 3580, bar: null },
 } as const
 type ScreenName = keyof typeof SCREENS
 
@@ -74,21 +74,21 @@ type Scene = {
 
 const SCRIPT: Scene[] = [
   { screen: 'home', scroll: 0, scrollMs: 0, bar: true, drawer: false, hold: 1300 },
-  { screen: 'home', scroll: 1053, scrollMs: 2200, bar: false, drawer: false, hold: 2400 },
-  { screen: 'home', scroll: 1053, scrollMs: 0, bar: false, drawer: false, finger: { x: 284, y: 236 }, hold: 750 },
-  { screen: 'home', scroll: 1053, scrollMs: 0, bar: false, drawer: false, finger: { x: 284, y: 236, press: true }, hold: 380 },
+  { screen: 'home', scroll: 1372, scrollMs: 2200, bar: false, drawer: false, hold: 2400 },
+  { screen: 'home', scroll: 1372, scrollMs: 0, bar: false, drawer: false, finger: { x: 288, y: 380 }, hold: 750 },
+  { screen: 'home', scroll: 1372, scrollMs: 0, bar: false, drawer: false, finger: { x: 288, y: 380, press: true }, hold: 380 },
   { screen: 'product', scroll: 0, scrollMs: 0, bar: true, drawer: false, hold: 1400 },
-  { screen: 'product', scroll: 470, scrollMs: 1600, bar: false, drawer: false, hold: 1800 },
-  { screen: 'product', scroll: 470, scrollMs: 0, bar: false, drawer: false, finger: { x: 268, y: 464 }, hold: 750 },
-  { screen: 'product', scroll: 470, scrollMs: 0, bar: false, drawer: false, finger: { x: 268, y: 464, press: true }, hold: 380 },
-  { screen: 'product', scroll: 470, scrollMs: 0, bar: false, drawer: true, hold: 1500 },
-  { screen: 'product', scroll: 470, scrollMs: 0, bar: false, drawer: true, finger: { x: 195, y: 748 }, hold: 750 },
-  { screen: 'product', scroll: 470, scrollMs: 0, bar: false, drawer: true, finger: { x: 195, y: 748, press: true }, hold: 380 },
+  { screen: 'product', scroll: 572, scrollMs: 1600, bar: false, drawer: false, hold: 1800 },
+  { screen: 'product', scroll: 572, scrollMs: 0, bar: false, drawer: false, finger: { x: 268, y: 464 }, hold: 750 },
+  { screen: 'product', scroll: 572, scrollMs: 0, bar: false, drawer: false, finger: { x: 268, y: 464, press: true }, hold: 380 },
+  { screen: 'product', scroll: 572, scrollMs: 0, bar: false, drawer: true, hold: 1500 },
+  { screen: 'product', scroll: 572, scrollMs: 0, bar: false, drawer: true, finger: { x: 195, y: 748 }, hold: 750 },
+  { screen: 'product', scroll: 572, scrollMs: 0, bar: false, drawer: true, finger: { x: 195, y: 748, press: true }, hold: 380 },
   { screen: 'checkout', scroll: 0, scrollMs: 0, bar: false, drawer: false, hold: 1400 },
   { screen: 'checkout', scroll: 720, scrollMs: 1800, bar: false, drawer: false, hold: 2400 },
-  { screen: 'checkout', scroll: 1556, scrollMs: 1800, bar: false, drawer: false, hold: 2400 },
-  { screen: 'checkout', scroll: 1556, scrollMs: 0, bar: false, drawer: false, finger: { x: 195, y: 548 }, hold: 750 },
-  { screen: 'checkout', scroll: 1556, scrollMs: 0, bar: false, drawer: false, finger: { x: 195, y: 548, press: true }, hold: 1400 },
+  { screen: 'checkout', scroll: 1703, scrollMs: 1800, bar: false, drawer: false, hold: 2400 },
+  { screen: 'checkout', scroll: 1703, scrollMs: 0, bar: false, drawer: false, finger: { x: 195, y: 548 }, hold: 750 },
+  { screen: 'checkout', scroll: 1703, scrollMs: 0, bar: false, drawer: false, finger: { x: 195, y: 548, press: true }, hold: 1400 },
 ]
 
 const pctX = (x: number) => `${(x / VW) * 100}%`

@@ -1,34 +1,42 @@
 {
   "desktop": {
     "width": 1280,
-    "height": 5886
+    "height": 5755
   },
   "home": {
-    "height": 2097,
-    "scroll": 1053,
+    "height": 6367,
+    "scroll": 1372,
     "tap": {
-      "x": 269,
+      "x": 288,
       "y": 380
-    }
+    },
+    "nav": 65,
+    "href": "https://ecommerce.bakhtech.com.ng/products/aria-white-leather-sneakers"
   },
   "product": {
-    "height": 1514,
-    "scroll": 470,
+    "height": 4540,
+    "scroll": 572,
     "tap": {
       "x": 268,
       "y": 464
-    }
+    },
+    "bar": 73
   },
   "drawer": {
     "tap": {
       "x": 195,
       "y": 748
-    },
-    "panelLeft": 0
+    }
   },
   "checkout": {
-    "height": 2400,
-    "scroll": 720
+    "height": 3580,
+    "url": "https://ecommerce.bakhtech.com.ng/checkout",
+    "finalScroll": 1703,
+    "tap": {
+      "x": 195,
+      "y": 548
+    },
+    "btn": "Place order · ₦39,500"
   },
   "viewport": {
     "width": 390,
