@@ -83,8 +83,8 @@ Route::middleware('throttle:public-read')->group(function () {
     Route::get('/booking/event-types/{slug}/availability', [BakhtechApiController::class, 'bookingAvailability']);
 });
 Route::post('/contact', [BakhtechApiController::class, 'submitContact'])->middleware(['throttle:public-write', 'throttle:3,1']);
-Route::post('/store-leads', [\App\Http\Controllers\Api\StoreLeadController::class, 'store'])->middleware(['throttle:public-write', 'throttle:5,1']);
-Route::get('/store-leads/status', [\App\Http\Controllers\Api\StoreLeadController::class, 'status'])->middleware('throttle:public-read');
+Route::post('/store-leads', [\App\Http\Controllers\Api\StoreLeadController::class, 'store']);
+Route::get('/store-leads/status', [\App\Http\Controllers\Api\StoreLeadController::class, 'status']);
 Route::prefix('admin/online-store')->middleware([RequireAdminToken::class, 'admin.role:admin', 'throttle:admin-read'])->group(function () {
     $c = \App\Http\Controllers\Api\StoreLeadAdminController::class;
     Route::get('/leads', [$c, 'index']);
