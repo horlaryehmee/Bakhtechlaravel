@@ -418,19 +418,13 @@ export function OnlineStore() {
 /* ---------- Lead form ---------- */
 
 type Answers = Record<string, string>
-const STEPS = [
-  { title: 'What do you sell?', sub: 'Pick the one closest to your business.' },
-  { title: 'A few quick questions', sub: 'So we know how to set up your store.' },
-  { title: 'How can we reach you?', sub: "We'll contact you to go through the details." },
+const REQUIRED: [string, string][] = [
+  ['timeline', 'Choose when you want to start.'],
 ]
-const REQUIRED: Record<number, [string, string][]> = {
-  0: [['business_type', 'Choose what you sell.']],
-  1: [['current_channel', 'Tell us where you sell now.'], ['ordering', 'Choose how customers should order.'], ['timeline', 'Choose when you want to start.']],
-}
 
 function Chips({ name, value, onPick }: { name: keyof typeof options; value?: string; onPick: (v: string) => void }) {
   return (
-    <div className="os-chips" role="radiogroup">
+    <div className="os-chips" role="radiogroup" aria-label={name.replaceAll('_', ' ')}>
       {options[name].map(([v, label]) => (
         <label className="os-chip" key={v}>
           <input type="radio" name={name} value={v} checked={value === v} onChange={() => onPick(v)} />
@@ -444,9 +438,8 @@ function Chips({ name, value, onPick }: { name: keyof typeof options; value?: st
 export function OnlineStoreStart() {
   const navigate = useNavigate()
   const submittedAt = useMemo(() => Math.floor(Date.now() / 1000), [])
-  const [step, setStep] = useState(0)
   const [a, setA] = useState<Answers>(() => {
-    try { return { contact_pref: 'whatsapp', ...JSON.parse(sessionStorage.getItem(FORM_KEY) || '{}') } } catch { return { contact_pref: 'whatsapp' } }
+    try { return JSON.parse(sessionStorage.getItem(FORM_KEY) || '{}') } catch { return {} }
   })
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState('')
@@ -468,28 +461,17 @@ export function OnlineStoreStart() {
 
   const set = (k: string, v: string) => { setA((prev) => ({ ...prev, [k]: v })); setError(''); if (invalid === k) setInvalid('') }
 
-  const validate = (s: number): boolean => {
-    for (const [k, msg] of REQUIRED[s] ?? []) if (!a[k]) { setError(msg); return false }
-    if (s === 2) {
-      if ((a.name ?? '').trim().length < 2) { setError('Please enter your name.'); setInvalid('name'); return false }
-      if ((a.phone ?? '').replace(/\D/g, '').length < 7) { setError('Please enter a valid WhatsApp or phone number.'); setInvalid('phone'); return false }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((a.email ?? '').trim())) { setError('Please enter a valid email address.'); setInvalid('email'); return false }
-    }
+  const validate = (): boolean => {
+    for (const [k, msg] of REQUIRED) if (!a[k]) { setError(msg); setInvalid(k); return false }
+    if ((a.name ?? '').trim().length < 2) { setError('Please enter your name.'); setInvalid('name'); return false }
+    if ((a.phone ?? '').replace(/\D/g, '').length < 7) { setError('Please enter a valid WhatsApp or phone number.'); setInvalid('phone'); return false }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((a.email ?? '').trim())) { setError('Please enter a valid email address.'); setInvalid('email'); return false }
     return true
   }
 
-  const goTo = (s: number) => {
-    setStep(s)
-    setError('')
-    const top = (headRef.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 90
-    if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' })
-  }
-
-  const pickType = (v: string) => { set('business_type', v); window.setTimeout(() => goTo(1), 220) }
-
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    for (const s of [0, 1, 2]) if (!validate(s)) { if (s !== step) goTo(s); return }
+    if (!validate()) { headRef.current?.scrollIntoView({ behavior: 'smooth' }); return }
     setSending(true)
     let attr: Partial<StoreLeadInput> = {}
     try { attr = JSON.parse(sessionStorage.getItem(ATTR_KEY) || '{}') } catch { /* ignore */ }
@@ -497,8 +479,7 @@ export function OnlineStoreStart() {
       const fields: Partial<StoreLeadInput> = {
         ...attr,
         name: a.name.trim(), business_name: a.business_name?.trim() || undefined, email: a.email.trim(), phone: a.phone.trim(),
-        business_type: a.business_type, current_channel: a.current_channel, ordering: a.ordering, timeline: a.timeline,
-        product_count: a.product_count, has_domain: a.has_domain, contact_pref: a.contact_pref, message: a.message?.trim() || undefined,
+        timeline: a.timeline, message: a.message?.trim() || undefined,
         website: honeypot, submittedAt,
       }
       const body = new FormData()
@@ -509,8 +490,8 @@ export function OnlineStoreStart() {
       try { sessionStorage.removeItem(FORM_KEY) } catch { /* ignore */ }
       const w = window as unknown as { gtag?: (...args: unknown[]) => void }
       w.gtag?.('event', 'generate_lead', { lead_ref: result.reference, value: offer.price, currency: 'NGN' })
-      trackMetaEvent('Lead', { content_name: 'Online store package', content_category: options.business_type.find(([k]) => k === a.business_type)?.[1], value: offer.price, currency: 'NGN' }, { eventId: result.reference, user: { email: a.email, phone: a.phone, name: a.name } })
-      navigate('/online-store/thank-you', { state: { reference: result.reference, name: a.name.trim(), pref: a.contact_pref } })
+      trackMetaEvent('Lead', { content_name: 'Online store package', content_category: 'Online store', value: offer.price, currency: 'NGN' }, { eventId: result.reference, user: { email: a.email, phone: a.phone, name: a.name } })
+      navigate('/online-store/thank-you', { state: { reference: result.reference, name: a.name.trim() } })
     } catch (err) {
       setError(err instanceof TypeError ? 'You seem to be offline. Check your connection and try again.' : (err as Error).message)
       setSending(false)
@@ -532,10 +513,9 @@ export function OnlineStoreStart() {
       <main className="os-form-page">
         <div className="os-form-wrap">
           <div className="os-card os-form-head" ref={headRef}>
-            <div className="os-form-meta"><span>Step {step + 1} of 3</span><span className="os-form-meta-right">About 1 minute</span></div>
-            <div className="os-progress" aria-hidden="true"><span style={{ width: `${((step + 1) / 3) * 100}%` }} /></div>
-            <h1>{STEPS[step].title}</h1>
-            <p className="os-muted">{STEPS[step].sub}</p>
+            <div className="os-form-meta"><span>Get started</span><span className="os-form-meta-right">About 1 minute</span></div>
+            <h1>Tell us about your store</h1>
+            <p className="os-muted">Fill in the form and we'll contact you to go through the details.</p>
             <div className="os-form-summary">
               <span><Check {...ic} />{naira(offer.price)} one-time</span>
               <span><Check {...ic} />{naira(deposit)} to start</span>
@@ -547,57 +527,23 @@ export function OnlineStoreStart() {
           <form className="os-lead-form" onSubmit={submit} noValidate>
             <div className="os-hp" aria-hidden="true"><label>Website <input tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} /></label></div>
 
-            {step === 0 ? (
-              <fieldset className="os-card os-step" key="s0">
-                <legend className="os-sr">What do you sell?</legend>
-                <div className="os-options">
-                  {options.business_type.map(([v, label]) => (
-                    <label className="os-option" key={v}>
-                      <input type="radio" name="business_type" value={v} checked={a.business_type === v} onChange={() => pickType(v)} />
-                      <span className="os-option-box"><span className="os-radio" /><span className="os-option-text">{label}</span><ArrowRight {...ic} /></span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ) : null}
-
-            {step === 1 ? (
-              <fieldset className="os-card os-step" key="s1">
-                <legend className="os-sr">A few quick questions</legend>
-                <div className="os-q"><p className="os-q-label">Where do you sell now?</p><Chips name="current_channel" value={a.current_channel} onPick={(v) => set('current_channel', v)} /></div>
-                <div className="os-q"><p className="os-q-label">How should customers order?</p><Chips name="ordering" value={a.ordering} onPick={(v) => set('ordering', v)} /></div>
-                <div className="os-q-row">
-                  <div className="os-q"><p className="os-q-label">How many products?</p><Chips name="product_count" value={a.product_count} onPick={(v) => set('product_count', v)} /></div>
-                  <div className="os-q"><p className="os-q-label">Do you have a domain name?</p><Chips name="has_domain" value={a.has_domain} onPick={(v) => set('has_domain', v)} /></div>
-                </div>
-                <div className="os-q"><p className="os-q-label">When do you want to start?</p><Chips name="timeline" value={a.timeline} onPick={(v) => set('timeline', v)} /></div>
-              </fieldset>
-            ) : null}
-
-            {step === 2 ? (
-              <fieldset className="os-card os-step" key="s2">
-                <legend className="os-sr">How can we reach you?</legend>
+            <fieldset className="os-card os-step">
+                <legend className="os-sr">Get started</legend>
                 <div className="os-fields">
-                  {field('name', 'Your name', { autoComplete: 'name', maxLength: 120, autoFocus: true })}
+                  {field('name', 'Your name', { autoComplete: 'name', maxLength: 120 })}
                   {field('business_name', <>Business name <em>(optional)</em></>, { autoComplete: 'organization', maxLength: 120 })}
                   {field('phone', 'WhatsApp number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 60, placeholder: '0801 234 5678' })}
                   {field('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 190, placeholder: 'you@example.com' })}
-                  <div className="os-field os-full"><span>Best way to reach you</span><Chips name="contact_pref" value={a.contact_pref} onPick={(v) => set('contact_pref', v)} /></div>
+                  <div className="os-field os-full"><span>When do you want to start?</span><Chips name="timeline" value={a.timeline} onPick={(v) => set('timeline', v)} /></div>
                   <label className="os-field os-full">
                     <span>Anything else? <em>(optional)</em></span>
                     <textarea rows={3} maxLength={2000} placeholder="Your Instagram page, a website you like, or a question" value={a.message ?? ''} onChange={(e) => set('message', e.target.value)} />
                   </label>
                 </div>
               </fieldset>
-            ) : null}
 
             <div className="os-form-nav">
-              {step > 0 ? <button type="button" className="os-btn os-btn-ghost" onClick={() => goTo(step - 1)}><ArrowLeft {...ic} /> Back</button> : null}
-              {step < 2 ? (
-                <button type="button" className="os-cbtn os-push" onClick={() => validate(step) && goTo(step + 1)}><span className="os-cbtn-ic"><ArrowRight {...ic} /></span><span>Continue</span></button>
-              ) : (
-                <button type="submit" className="os-cbtn os-push" disabled={sending}><span className="os-cbtn-ic"><ArrowRight {...ic} /></span><span>{sending ? 'Sending…' : 'Send'}</span></button>
-              )}
+              <button type="submit" className="os-cbtn os-push" disabled={sending}><span className="os-cbtn-ic"><ArrowRight {...ic} /></span><span>{sending ? 'Sending...' : 'Send'}</span></button>
             </div>
             {error ? <p className="os-form-error" role="alert">{error}</p> : null}
           </form>

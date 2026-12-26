@@ -71,6 +71,27 @@ class StoreLeadTest extends TestCase
         $this->assertSame(1, DB::table('crm_deals')->where('source_type', 'store')->count());
     }
 
+    public function test_short_form_is_accepted_without_store_setup_questions(): void
+    {
+        $payload = [
+            'name' => 'Chioma Okafor',
+            'email' => 'chioma@example.test',
+            'phone' => '0801 234 5678',
+            'timeline' => 'month',
+            'contact_pref' => 'whatsapp',
+            'submittedAt' => now()->subSeconds(30)->timestamp,
+        ];
+
+        $this->postJson('/api/store-leads', $payload)->assertOk();
+
+        $lead = DB::table('store_leads')->first();
+        $this->assertNull($lead->business_type);
+        $this->assertNull($lead->current_channel);
+        $this->assertNull($lead->ordering);
+        $this->assertSame('month', $lead->timeline);
+        $this->assertSame('chioma@example.test', $lead->email);
+    }
+
     public function test_honeypot_is_stored_as_spam_and_kept_out_of_crm(): void
     {
         $this->postJson('/api/store-leads', $this->payload(['website' => 'https://spam.example']))->assertOk();

@@ -13,8 +13,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 export const DEMO_URL = 'https://ecommerce.bakhtech.com.ng'
 // Bump MEDIA_VERSION after re-capturing: the CDN caches these files for a year under the same name.
-const MEDIA_VERSION = "20261224"
-const media = (file: string) => `/online-store-media/demo/${file}?v=${MEDIA_VERSION}`
+const MEDIA_VERSION = "20261226"
+const media = (file: string) => `/online-store-media/demo/${file.replace('.webp', '-optimized.webp')}?v=${MEDIA_VERSION}`
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Plays only while visible on screen (saves battery on phones). */
@@ -33,7 +33,7 @@ function useInView<T extends Element>() {
 
 /* ---------- Desktop ---------- */
 
-const DESKTOP = { file: 'desktop-home.webp', width: 1280, height: 5755 }
+const DESKTOP = { file: 'desktop-home.webp', width: 960, height: 4316 }
 // Frame is 16:10, so the visible part is 800/5755 of the page; scroll the rest.
 const DESKTOP_TRAVEL = `${((1 - (DESKTOP.width * 10 / 16) / DESKTOP.height) * 100).toFixed(2)}%`
 
@@ -44,7 +44,7 @@ export function DemoBrowser({ className = '' }: { className?: string }) {
       <div className="os-shot-bar"><i /><i /><i /><span className="os-demo-url">ecommerce.bakhtech.com.ng</span><span className="os-demo-live">Live demo ↗</span></div>
       <div className="os-demo-view">
         <img
-          src={media(DESKTOP.file)} alt="The live demo store's homepage" width={DESKTOP.width} height={DESKTOP.height} decoding="async"
+          src={media(DESKTOP.file)} alt="The live demo store's homepage" width={DESKTOP.width} height={DESKTOP.height} decoding="async" fetchPriority="high"
           className={visible && !reduceMotion() ? 'os-demo-scroll' : ''}
           style={{ '--travel': DESKTOP_TRAVEL } as CSSProperties}
         />
@@ -104,8 +104,9 @@ export function DemoPhone({ className = '' }: { className?: string }) {
   const [fade, setFade] = useState(false)
   const scene = SCRIPT[i]
 
-  // Preload every screen before playing, so nothing flashes in half-loaded.
+  // Load the current screen first. Fetch later scenes only when the demo is visible.
   useEffect(() => {
+    if (!visible || reduceMotion()) return
     const files = [...Object.values(SCREENS).flatMap((s) => [s.file, s.bar?.file]).filter(Boolean) as string[], 'm-drawer.webp']
     let left = files.length
     let alive = true
@@ -116,9 +117,11 @@ export function DemoPhone({ className = '' }: { className?: string }) {
       img.onerror = () => { if (tries < 3) window.setTimeout(() => load(f, tries + 1), 800); else if (alive && --left === 0) setReady(true) }
       img.src = url
     }
-    files.forEach((f) => load(f))
+    files.forEach((f) => { if (f !== 'm-home.webp') load(f) })
+    left-- // The first frame is already rendered by the browser.
+    if (left === 0) setReady(true)
     return () => { alive = false }
-  }, [])
+  }, [visible])
 
   useEffect(() => {
     if (!ready || !visible || reduceMotion()) return
@@ -140,14 +143,14 @@ export function DemoPhone({ className = '' }: { className?: string }) {
           return (
             <div key={name} className={`os-demo-page${active ? ' os-on' : ''}`} aria-hidden="true">
               <img
-                src={urls[s.file] ?? media(s.file)} alt="" width={VW} height={s.height}
+                src={urls[s.file] ?? media(s.file)} alt="" width={VW} height={s.height} loading={active ? 'eager' : 'lazy'} decoding="async"
                 style={{ transform: `translateY(-${((active ? scene.scroll : 0) / s.height) * 100}%)`, transitionDuration: `${active ? scene.scrollMs : 0}ms` }}
               />
-              {s.bar ? <img className={`os-demo-bar${active && scene.bar ? '' : ' os-hide'}`} src={urls[s.bar.file] ?? media(s.bar.file)} alt="" width={VW} height={s.bar.height} style={{ height: pctY(s.bar.height) }} /> : null}
+              {s.bar ? <img className={`os-demo-bar${active && scene.bar ? '' : ' os-hide'}`} src={urls[s.bar.file] ?? media(s.bar.file)} alt="" width={VW} height={s.bar.height} loading="lazy" style={{ height: pctY(s.bar.height) }} /> : null}
             </div>
           )
         })}
-        <img className={`os-demo-drawer${scene.drawer ? ' os-on' : ''}`} src={urls['m-drawer.webp'] ?? media('m-drawer.webp')} alt="" width={VW} height={VH} aria-hidden="true" />
+        <img className={`os-demo-drawer${scene.drawer ? ' os-on' : ''}`} src={urls['m-drawer.webp'] ?? media('m-drawer.webp')} alt="" width={VW} height={VH} loading="lazy" aria-hidden="true" />
         <span
           className={`os-demo-finger${scene.finger ? ' os-on' : ''}${scene.finger?.press ? ' os-press' : ''}`}
           style={scene.finger ? { left: pctX(scene.finger.x), top: pctY(scene.finger.y) } : undefined}
